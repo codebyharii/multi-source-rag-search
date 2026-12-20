@@ -39,5 +39,12 @@ async def send_email_via_resend(
             headers=headers,
             json=payload,
         )
-        response.raise_for_status()
+        if response.is_error:
+            logger.error(
+                "resend_email_failed",
+                status_code=response.status_code,
+                detail=response.text,
+                to=to_email,
+            )
+            return False
     return True

@@ -6,6 +6,7 @@ import secrets
 from datetime import datetime, timedelta, timezone
 
 import jwt
+import structlog
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -22,6 +23,8 @@ from app.core.security import (
 )
 from app.models.refresh_token import RefreshToken
 from app.models.user import User
+
+logger = structlog.get_logger(__name__)
 
 
 class AuthError(Exception):
@@ -198,12 +201,14 @@ async def request_password_reset(
         f'<p><a href="{reset_url}">Reset Password</a></p>'
         "<p>If you did not request this, you can safely ignore this email.</p>"
     )
-    await send_email_via_resend(
+    sent = await send_email_via_resend(
         to_email=user.email,
         subject="Reset your Recall password",
         html_body=html_body,
         settings=settings,
     )
+    if not sent and settings.app_env == "development":
+        logger.info("dev_password_reset_link", email=user.email, reset_url=reset_url)
 
 
 async def reset_user_password(
