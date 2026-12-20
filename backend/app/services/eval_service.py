@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import hashlib
+from collections import defaultdict
 from pathlib import Path
 from typing import Any, Optional
 
@@ -9,10 +11,11 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import Settings
+from app.models.chunk import Chunk
 from app.models.document import Document
 from app.models.eval import EvalRun
 from app.retrieval.hybrid import hybrid_retrieve
-from app.retrieval.vector_store import RetrievedChunk, VectorStore, get_vector_store
+from app.retrieval.vector_store import RetrievedChunk, VectorRecord, VectorStore, get_vector_store
 from app.services.eval_metrics import (
     QAItem,
     compute_faithfulness,
@@ -150,3 +153,94 @@ async def list_user_eval_runs(user_id: str, db: AsyncSession) -> list[EvalRun]:
         .order_by(EvalRun.created_at.desc())
     )
     return list(result.scalars().all())
+
+
+async def seed_sample_eval_docs(
+    user_id: str,
+    db: AsyncSession,
+    settings: Settings,
+    vector_store: VectorStore | None = None,
+    qa_path: Path = DEFAULT_QA_PATH,
+) -> dict[str, int]:
+    """Index sample documents matching `qa_set.jsonl` for `user_id` (idempotent)."""
+    qa_items = load_qa_set(qa_path)
+    grouped: dict[str, dict[int, list[str]]] = defaultdict(lambda: defaultdict(list))
+    for item in qa_items:
+        grouped[item.expected_doc][item.expected_page].append(item.reference_answer)
+
+    store = vector_store or get_vector_store(settings)
+    created_docs = 0
+    vector_records: list[VectorRecord] = []
+
+    for doc_name, pages_map in grouped.items():
+        content_hash = hashlib.sha256(f"eval-sample:{doc_name}".encode()).hexdigest()
+        existing = await db.execute(
+            select(Document).where(
+                Document.user_id == user_id,
+                Document.content_hash == content_hash,
+            )
+        )
+        doc = existing.scalar_one_or_none()
+        if doc is not None:
+            continue
+
+        is_email = doc_name in {"Q4 Budget Approval", "Sprint Review Notes"}
+        source_type = "email" if is_email else "file"
+        mime_type = (
+            "text/plain"
+            if doc_name.endswith(".txt") or is_email
+            else "application/pdf"
+        )
+        sorted_pages = sorted(pages_map.items())
+        full_text = "\n\n".join(
+            "\n".join(answers) for _, answers in sorted_pages
+        )
+
+        doc = Document(
+            user_id=user_id,
+            source_type=source_type,
+            filename=doc_name,
+            mime_type=mime_type,
+            size_bytes=len(full_text.encode()),
+            content_hash=content_hash,
+            storage_path=f"sample://{doc_name}",
+            status="ready",
+            page_count=max(pages_map.keys()),
+            chunk_count=len(sorted_pages),
+        )
+        db.add(doc)
+        await db.flush()
+        created_docs += 1
+
+        for idx, (page_num, answers) in enumerate(sorted_pages):
+            chunk_text = "\n".join(answers)
+            vector_id = f"{doc.id}:{idx}"
+            meta = {
+                "user_id": user_id,
+                "document_id": doc.id,
+                "filename": doc_name,
+                "page": page_num,
+                "source_type": source_type,
+            }
+            chunk = Chunk(
+                document_id=doc.id,
+                user_id=user_id,
+                chunk_index=idx,
+                text=chunk_text,
+                token_count=max(1, len(chunk_text.split())),
+                page=page_num,
+                metadata_json=meta,
+                embedding_model="all-MiniLM-L6-v2",
+                vector_id=vector_id,
+            )
+            db.add(chunk)
+            vector_records.append(
+                VectorRecord(vector_id=vector_id, text=chunk_text, metadata=meta)
+            )
+
+    if created_docs > 0:
+        await db.commit()
+    if vector_records:
+        store.upsert_chunks(vector_records)
+
+    return {"created_docs": created_docs, "total_sample_docs": len(grouped)}

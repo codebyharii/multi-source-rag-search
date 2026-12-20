@@ -51,6 +51,7 @@ interface DataCtx {
     config: EvalRun["config"],
     options?: { documentId?: string; questions?: string[] },
   ) => Promise<void>;
+  seedSampleEvalDocs: () => Promise<void>;
 }
 
 const Ctx = createContext<DataCtx | null>(null);
@@ -534,6 +535,22 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
     [toast],
   );
 
+  const seedSampleEvalDocs = useCallback(async () => {
+    try {
+      const res = await api<{ created_docs: number; total_sample_docs: number }>("/eval/seed-sample-docs", {
+        method: "POST",
+      });
+      await refreshDocuments();
+      toast({
+        tone: "success",
+        title: res.created_docs > 0 ? "Sample benchmark docs loaded" : "Sample docs already loaded",
+        description: `Indexed ${res.total_sample_docs} sample sources for the 20-question benchmark.`,
+      });
+    } catch (e) {
+      toast({ tone: "error", title: "Could not load sample docs", description: errMessage(e) });
+    }
+  }, [refreshDocuments, toast]);
+
   /* ---------- load everything once signed in; reset on sign-out ---------- */
   const userId = user?.id;
   useEffect(() => {
@@ -574,9 +591,9 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
       ready, documents, uploadFiles, deleteDocument, reprocessDocument,
       conversations, createConversation, loadConversation, deleteConversation, renameConversation, sendMessage, stopGeneration, setFeedback, isGenerating,
       emails, connectEmail, syncEmail, disconnectEmail,
-      evalRuns, evalRunning, runEval,
+      evalRuns, evalRunning, runEval, seedSampleEvalDocs,
     }),
-    [ready, documents, uploadFiles, deleteDocument, reprocessDocument, conversations, createConversation, loadConversation, deleteConversation, renameConversation, sendMessage, stopGeneration, setFeedback, isGenerating, emails, connectEmail, syncEmail, disconnectEmail, evalRuns, evalRunning, runEval],
+    [ready, documents, uploadFiles, deleteDocument, reprocessDocument, conversations, createConversation, loadConversation, deleteConversation, renameConversation, sendMessage, stopGeneration, setFeedback, isGenerating, emails, connectEmail, syncEmail, disconnectEmail, evalRuns, evalRunning, runEval, seedSampleEvalDocs],
   );
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

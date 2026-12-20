@@ -10,9 +10,27 @@ from app.core.deps import get_current_user
 from app.db import get_db
 from app.models.user import User
 from app.schemas.eval import EvalRunRequest, EvalRunResponse
-from app.services.eval_service import list_user_eval_runs, run_user_evaluation
+from app.services.eval_service import (
+    list_user_eval_runs,
+    run_user_evaluation,
+    seed_sample_eval_docs,
+)
 
 router = APIRouter(prefix="/eval", tags=["eval"])
+
+
+@router.post("/seed-sample-docs")
+async def seed_sample_benchmark_docs(
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+    settings: Settings = Depends(get_settings),
+) -> dict[str, int]:
+    """Index the 6 sample benchmark documents for the current user (idempotent)."""
+    return await seed_sample_eval_docs(
+        user_id=current_user.id,
+        db=db,
+        settings=settings,
+    )
 
 
 @router.post("/run", response_model=EvalRunResponse)

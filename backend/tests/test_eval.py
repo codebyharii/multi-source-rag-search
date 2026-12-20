@@ -104,3 +104,31 @@ async def test_eval_run_and_history_endpoints(client: AsyncClient) -> None:
     )
     assert hist_res.status_code == 200
     assert len(hist_res.json()) == 1
+
+
+@pytest.mark.asyncio
+async def test_seed_sample_eval_docs_endpoint(client: AsyncClient) -> None:
+    reg = await client.post(
+        "/api/v1/auth/register",
+        json={"email": "seeduser@example.com", "password": "strongpassword123"},
+    )
+    assert reg.status_code == 201
+    token = reg.json()["access_token"]
+
+    mock_store = MagicMock()
+    with patch("app.services.eval_service.get_vector_store", return_value=mock_store):
+        res1 = await client.post(
+            "/api/v1/eval/seed-sample-docs",
+            headers={"Authorization": f"Bearer {token}"},
+        )
+        assert res1.status_code == 200
+        assert res1.json() == {"created_docs": 6, "total_sample_docs": 6}
+        assert mock_store.upsert_chunks.called
+
+        # Second call should be idempotent (0 new docs)
+        res2 = await client.post(
+            "/api/v1/eval/seed-sample-docs",
+            headers={"Authorization": f"Bearer {token}"},
+        )
+        assert res2.status_code == 200
+        assert res2.json() == {"created_docs": 0, "total_sample_docs": 6}
