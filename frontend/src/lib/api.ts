@@ -112,6 +112,7 @@ export async function api<T>(path: string, init: RequestInit & { json?: unknown 
 export interface AskFiltersPayload {
   source_type?: string;
   document_id?: string;
+  document_ids?: string[];
   date_from?: string;
   date_to?: string;
 }

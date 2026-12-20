@@ -116,7 +116,11 @@ function stripInvalidCitations(text: string, max: number) {
 function toApiFilters(f: Filters, docs: DocumentItem[]): AskFiltersPayload | undefined {
   const out: AskFiltersPayload = {};
   if (f.sourceTypes.length === 1) out.source_type = f.sourceTypes[0];
-  if (f.docId !== "all") out.document_id = docs.find((d) => d.id === f.docId)?.serverId ?? f.docId;
+  if (f.docIds.length === 1) {
+    out.document_id = docs.find((d) => d.id === f.docIds[0])?.serverId ?? f.docIds[0];
+  } else if (f.docIds.length > 1) {
+    out.document_ids = f.docIds.map((id) => docs.find((d) => d.id === id)?.serverId ?? id);
+  }
   const days = { "7d": 7, "30d": 30, "1y": 365, any: 0 }[f.range];
   if (days) out.date_from = new Date(Date.now() - days * 86_400_000).toISOString().slice(0, 10);
   return Object.keys(out).length ? out : undefined;

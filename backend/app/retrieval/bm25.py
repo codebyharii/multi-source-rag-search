@@ -67,7 +67,9 @@ async def bm25_search(
 ) -> list[RetrievedChunk]:
     """Fetch user's chunks from DB, apply metadata filters, and rank via BM25."""
     stmt = select(Chunk).where(Chunk.user_id == user_id)
-    if filters and filters.get("document_id"):
+    if filters and filters.get("document_ids"):
+        stmt = stmt.where(Chunk.document_id.in_(filters["document_ids"]))
+    elif filters and filters.get("document_id"):
         stmt = stmt.where(Chunk.document_id == filters["document_id"])
 
     result = await db.execute(stmt)

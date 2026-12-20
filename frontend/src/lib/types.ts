@@ -67,7 +67,7 @@ export interface Conversation {
 export interface Filters {
   sourceTypes: SourceType[];
   range: DateRange;
-  docId: string | "all";
+  docIds: string[];
 }
 
 export interface EmailAccount {

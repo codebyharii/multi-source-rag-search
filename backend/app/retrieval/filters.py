@@ -18,6 +18,9 @@ def matches_metadata_filters(
     if filters.get("source_type") and metadata.get("source_type") != filters["source_type"]:
         return False
 
+    if filters.get("document_ids") and metadata.get("document_id") not in filters["document_ids"]:
+        return False
+
     if filters.get("document_id") and metadata.get("document_id") != filters["document_id"]:
         return False
 

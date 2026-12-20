@@ -31,7 +31,7 @@ export function ChatView({ conversationId }: { conversationId: string | null }) 
     if (!docParam) return;
     const match = documents.find((d) => d.id === docParam || d.serverId === docParam);
     if (match) {
-      setFilters((prev) => (prev.docId === match.id ? prev : { ...prev, docId: match.id }));
+      setFilters((prev) => (prev.docIds.includes(match.id) ? prev : { ...prev, docIds: [match.id] }));
     }
   }, [documents]);
 

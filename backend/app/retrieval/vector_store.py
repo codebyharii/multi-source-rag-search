@@ -99,7 +99,13 @@ class ChromaVectorStore(VectorStore):
         if filters:
             if filters.get("source_type"):
                 conditions.append({"source_type": {"$eq": filters["source_type"]}})
-            if filters.get("document_id"):
+            if filters.get("document_ids"):
+                doc_ids = list(filters["document_ids"])
+                if len(doc_ids) == 1:
+                    conditions.append({"document_id": {"$eq": doc_ids[0]}})
+                else:
+                    conditions.append({"document_id": {"$in": doc_ids}})
+            elif filters.get("document_id"):
                 conditions.append({"document_id": {"$eq": filters["document_id"]}})
 
         where_clause: Any = conditions[0] if len(conditions) == 1 else {"$and": conditions}

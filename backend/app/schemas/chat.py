@@ -11,9 +11,10 @@ from pydantic import BaseModel, Field
 class AskFilters(BaseModel):
     """Optional metadata filters applied before vector and BM25 retrieval."""
 
-    source_type:Optional[ str ] = None
-    document_id:Optional[ str ] = None
-    sender:Optional[ str ] = None
+    source_type: Optional[str] = None
+    document_id: Optional[str] = None
+    document_ids: Optional[list[str]] = None
+    sender: Optional[str] = None
     filename:Optional[ str ] = None
     date_from:Optional[ str ] = None
     date_to:Optional[ str ] = None
