@@ -71,7 +71,7 @@ class Settings(BaseSettings):
     gemini_api_key: str = ""
     gemini_model: str = "gemini-2.5-flash"
     openrouter_api_key: str = ""
-    openrouter_model: str = "meta-llama/llama-3.3-70b-instruct:free"
+    openrouter_model: str = "openrouter/free"
     ollama_base_url: str = "http://localhost:11434"
     ollama_model: str = "gemma4:e4b"
     retrieval_top_k: int = 5

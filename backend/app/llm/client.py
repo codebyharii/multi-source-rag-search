@@ -265,5 +265,6 @@ def get_llm_client(settings: Settings | None = None) -> LLMClient:
         chain.append(
             OpenRouterLLMClient(api_key=cfg.openrouter_api_key, model=cfg.openrouter_model)
         )
-    chain.append(OllamaLLMClient(base_url=cfg.ollama_base_url, model=cfg.ollama_model))
+    if cfg.app_env != "production" or not chain:
+        chain.append(OllamaLLMClient(base_url=cfg.ollama_base_url, model=cfg.ollama_model))
     return FallbackLLMClient(chain) if len(chain) > 1 else chain[0]
