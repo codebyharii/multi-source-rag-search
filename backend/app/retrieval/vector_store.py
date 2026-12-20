@@ -42,6 +42,10 @@ class VectorStore(ABC):
         """Remove all vectors belonging to a specific user's document."""
 
     @abstractmethod
+    def count(self) -> int:
+        """Return total number of stored vectors."""
+
+    @abstractmethod
     def query(
         self,
         user_id: str,
@@ -76,6 +80,9 @@ class ChromaVectorStore(VectorStore):
             ]
         }
         self._collection.delete(where=where_filter)
+
+    def count(self) -> int:
+        return int(self._collection.count())
 
     def query(
         self,

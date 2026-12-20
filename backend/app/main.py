@@ -11,6 +11,7 @@ from fastapi import FastAPI, HTTPException, Request, Response
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from sqlalchemy import select
 
 from app import models  # noqa: F401  # Register all ORM models
 from app.api.v1.auth import router as auth_router
@@ -21,7 +22,9 @@ from app.api.v1.eval import router as eval_router
 from app.api.v1.health import router as health_router
 from app.core.config import get_settings
 from app.core.logging import configure_logging
-from app.db import Base, engine
+from app.db import AsyncSessionLocal, Base, engine
+from app.models.chunk import Chunk
+from app.retrieval.vector_store import VectorRecord, get_vector_store
 
 settings = get_settings()
 configure_logging(settings.log_level)
@@ -30,10 +33,32 @@ logger = structlog.get_logger(__name__)
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
-    """Auto-create tables in local SQLite dev mode."""
+    """Auto-create SQLite tables in dev and rehydrate ephemeral ChromaDB from Postgres."""
     if settings.database_url.startswith("sqlite"):
         async with engine.begin() as conn:
             await conn.run_sync(Base.metadata.create_all)
+
+    try:
+        store = get_vector_store(settings)
+        if store.count() == 0:
+            async with AsyncSessionLocal() as db:
+                result = await db.execute(select(Chunk))
+                chunks = list(result.scalars().all())
+                if chunks:
+                    records = [
+                        VectorRecord(
+                            vector_id=c.vector_id,
+                            text=c.text,
+                            metadata=dict(c.metadata_json or {}),
+                        )
+                        for c in chunks
+                    ]
+                    for i in range(0, len(records), 100):
+                        store.upsert_chunks(records[i : i + 100])
+                    logger.info("vector_store_rehydrated", chunks=len(records))
+    except Exception as exc:
+        logger.warning("vector_store_rehydrate_skipped", error=str(exc))
+
     yield
 
 
