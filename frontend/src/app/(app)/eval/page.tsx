@@ -22,15 +22,29 @@ function Toggle({ checked, onChange, label }: { checked: boolean; onChange: (v: 
 }
 
 export default function EvalPage() {
-  const { evalRuns, evalRunning, runEval } = useData();
+  const { documents, evalRuns, evalRunning, runEval } = useData();
+  const readyDocs = documents.filter((d) => d.status === "ready");
   const [config, setConfig] = useState<EvalRun["config"]>({ hybrid: true, rerank: true, topK: 5 });
+  const [selectedDocId, setSelectedDocId] = useState<string>("");
+  const [questionsText, setQuestionsText] = useState<string>("");
   const [openId, setOpenId] = useState<string | null>(null);
   const latest = evalRuns[0];
   const ablation = [...evalRuns].filter((r) => ["Vector only", "Hybrid (BM25 + vector)", "Hybrid + rerank"].includes(r.label)).sort((a, b) => a.hitRate - b.hitRate);
 
+  const handleRun = () => {
+    const questions = questionsText
+      .split("\n")
+      .map((q) => q.trim())
+      .filter(Boolean);
+    runEval(config, {
+      documentId: selectedDocId || undefined,
+      questions: questions.length ? questions : undefined,
+    });
+  };
+
   return (
     <div className="mx-auto max-w-5xl p-4 sm:p-6 lg:p-8">
-      <PageHeader title="Evaluation" description="Measure retrieval quality on a fixed question set. Compare configurations before shipping a change." />
+      <PageHeader title="Evaluation" description="Select one of your uploaded documents and test questions to measure Hit@k, MRR, and faithfulness." />
 
       {latest && (
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
@@ -43,7 +57,7 @@ export default function EvalPage() {
       <div className="mt-6 grid gap-4 lg:grid-cols-[3fr_2fr]">
         <Card className="p-5">
           <h2 className="text-base font-bold">Ablation: what each step adds</h2>
-          <p className="mt-0.5 text-xs text-muted">Hit-rate @5 on 10 questions</p>
+          <p className="mt-0.5 text-xs text-muted">Hit-rate @5 across retrieval configurations</p>
           <div className="mt-5 space-y-4">
             {ablation.map((r, i) => (
               <div key={r.id}>
@@ -57,6 +71,39 @@ export default function EvalPage() {
         <Card className="p-5">
           <h2 className="text-base font-bold">Run evaluation</h2>
           <div className="mt-4 space-y-3.5">
+            <div>
+              <label htmlFor="eval-doc" className="mb-1.5 block text-sm font-medium">Target document</label>
+              <select
+                id="eval-doc"
+                value={selectedDocId}
+                onChange={(e) => setSelectedDocId(e.target.value)}
+                className="h-9 w-full cursor-pointer rounded-[8px] border border-border bg-surface px-3 text-sm focus:border-primary focus:outline-none"
+              >
+                <option value="">Default 20-question benchmark</option>
+                {readyDocs.map((d) => (
+                  <option key={d.serverId ?? d.id} value={d.serverId ?? d.id}>
+                    {d.filename}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            {selectedDocId && (
+              <div>
+                <label htmlFor="eval-questions" className="mb-1.5 block text-sm font-medium">
+                  Test questions <span className="font-normal text-muted">(one per line)</span>
+                </label>
+                <textarea
+                  id="eval-questions"
+                  rows={3}
+                  value={questionsText}
+                  onChange={(e) => setQuestionsText(e.target.value)}
+                  placeholder={"What is my net salary?\nWhat are the key technical skills?"}
+                  className="w-full rounded-[8px] border border-border bg-surface p-2.5 text-sm focus:border-primary focus:outline-none"
+                />
+              </div>
+            )}
+
             <Toggle checked={config.hybrid} onChange={(v) => setConfig({ ...config, hybrid: v })} label="Hybrid search (BM25 + vector)" />
             <Toggle checked={config.rerank} onChange={(v) => setConfig({ ...config, rerank: v })} label="Cross-encoder rerank" />
             <div>
@@ -66,7 +113,15 @@ export default function EvalPage() {
               </select>
             </div>
           </div>
-          <Button className="mt-5 w-full" onClick={() => runEval(config)} loading={evalRunning}>{!evalRunning && <Play className="h-4 w-4" />}{evalRunning ? "Running evaluation…" : "Run evaluation"}</Button>
+          <Button
+            className="mt-5 w-full"
+            onClick={handleRun}
+            disabled={Boolean(selectedDocId && !questionsText.trim())}
+            loading={evalRunning}
+          >
+            {!evalRunning && <Play className="h-4 w-4" />}
+            {evalRunning ? "Running evaluation…" : "Run evaluation"}
+          </Button>
         </Card>
       </div>
 
@@ -104,7 +159,7 @@ export default function EvalPage() {
           })}
         </ul>
       </Card>
-      <p className="mt-4 flex items-center gap-2 text-xs text-muted"><BarChart3 className="h-3.5 w-3.5" />Numbers shown are sample data. Real metrics arrive with the evaluation milestone.</p>
+      <p className="mt-4 flex items-center gap-2 text-xs text-muted"><BarChart3 className="h-3.5 w-3.5" />Select any uploaded document above to benchmark real Hit@k, MRR, and faithfulness.</p>
     </div>
   );
 }

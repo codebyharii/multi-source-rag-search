@@ -47,7 +47,10 @@ interface DataCtx {
 
   evalRuns: EvalRun[];
   evalRunning: boolean;
-  runEval: (config: EvalRun["config"]) => Promise<void>;
+  runEval: (
+    config: EvalRun["config"],
+    options?: { documentId?: string; questions?: string[] },
+  ) => Promise<void>;
 }
 
 const Ctx = createContext<DataCtx | null>(null);
@@ -506,10 +509,21 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
 
   /* ---------- eval ---------- */
   const runEval = useCallback(
-    async (config: EvalRun["config"]) => {
+    async (
+      config: EvalRun["config"],
+      options?: { documentId?: string; questions?: string[] },
+    ) => {
       setEvalRunning(true);
       try {
-        const run = await api<ApiEvalRun>("/eval/run", { method: "POST", json: { enable_hybrid: config.hybrid, enable_rerank: config.rerank, top_k: config.topK } });
+        const body: Record<string, unknown> = {
+          enable_hybrid: config.hybrid,
+          enable_rerank: config.rerank,
+          top_k: config.topK,
+        };
+        if (options?.documentId) body.document_id = options.documentId;
+        if (options?.questions?.length) body.questions = options.questions;
+
+        const run = await api<ApiEvalRun>("/eval/run", { method: "POST", json: body });
         setEvalRuns((prev) => [mapEvalRun(run), ...prev]);
       } catch (e) {
         toast({ tone: "error", title: "Evaluation failed", description: errMessage(e) });

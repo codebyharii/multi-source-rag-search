@@ -30,6 +30,8 @@ async def trigger_eval_run(
         top_k=payload.top_k,
         db=db,
         settings=settings,
+        document_id=payload.document_id,
+        questions=payload.questions,
     )
     return EvalRunResponse.model_validate(eval_run)
 
