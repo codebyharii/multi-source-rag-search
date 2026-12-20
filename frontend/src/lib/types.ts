@@ -1,0 +1,90 @@
+export type SourceType = "file" | "email";
+export type DocStatus = "queued" | "processing" | "ready" | "failed";
+export type DateRange = "any" | "7d" | "30d" | "1y";
+
+export interface User {
+  id: string;
+  name: string;
+  email: string;
+}
+
+export interface DocumentItem {
+  id: string;
+  filename: string;
+  sizeKb: number;
+  status: DocStatus;
+  progress: number;
+  pages: number;
+  chunks: number;
+  sourceType: SourceType;
+  createdAt: string;
+  error?: string;
+}
+
+export interface Citation {
+  n: number;
+  docId: string;
+  filename: string;
+  page?: number;
+  snippet: string;
+  score: number;
+  sourceType: SourceType;
+  sender?: string;
+  date?: string;
+}
+
+export interface Message {
+  id: string;
+  role: "user" | "assistant";
+  content: string;
+  citations?: Citation[];
+  createdAt: string;
+  streaming?: boolean;
+  latencyMs?: number;
+  tokens?: number;
+  feedback?: "up" | "down" | null;
+}
+
+export interface Conversation {
+  id: string;
+  title: string;
+  updatedAt: string;
+  messages: Message[];
+}
+
+export interface Filters {
+  sourceTypes: SourceType[];
+  range: DateRange;
+  docId: string | "all";
+}
+
+export interface EmailAccount {
+  id: string;
+  email: string;
+  host: string;
+  folder: string;
+  status: "connected" | "syncing" | "error";
+  lastSyncedAt: string | null;
+  messageCount: number;
+  syncProgress: number;
+}
+
+export interface EvalQuestionResult {
+  id: string;
+  question: string;
+  expected: string;
+  hit: boolean;
+  rank: number | null;
+}
+
+export interface EvalRun {
+  id: string;
+  label: string;
+  config: { hybrid: boolean; rerank: boolean; topK: number };
+  hitRate: number;
+  mrr: number;
+  faithfulness: number;
+  avgLatencyMs: number;
+  createdAt: string;
+  results: EvalQuestionResult[];
+}

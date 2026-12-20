@@ -23,4 +23,4 @@ lint:
 	cd frontend && npm run lint
 
 eval:
-	@echo "Evaluation pipeline will be added in M7."
+	cd backend && python3 -m eval.run_eval

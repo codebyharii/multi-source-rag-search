@@ -1,152 +1,167 @@
-"use client";
-
-import { useEffect, useState } from "react";
 import Link from "next/link";
-import { CheckCircle2, Database, FileText, Mail, Moon, Server, Sun, XCircle } from "lucide-react";
-import { fetchHealthStatus, type HealthStatus } from "@/lib/api";
+import { ArrowRight, Check, ChevronDown, FileText, Filter, GitMerge, KeyRound, Layers, Lock, Mail, Quote, ShieldCheck, Zap } from "lucide-react";
+import { SiteHeader } from "@/components/site/site-header";
+import { SiteFooter } from "@/components/site/site-footer";
+import { ProductMockup } from "@/components/site/product-mockup";
+import { BRAND } from "@/lib/brand";
 
-export default function HomePage() {
-  const [health, setHealth] = useState<HealthStatus | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [isDark, setIsDark] = useState(true);
+const FEATURES = [
+  { icon: Quote, title: "Cited answers", text: "Every claim links to a filename and page, or to the exact email. If your sources do not say it, the assistant says so instead of guessing." },
+  { icon: GitMerge, title: "Hybrid search", text: "Keyword and semantic retrieval fused with reciprocal rank fusion, so exact IDs and loosely worded questions both land." },
+  { icon: Layers, title: "Reranking", text: "A cross-encoder re-scores the top candidates and pushes the best passage to the front before the model writes a word." },
+  { icon: Mail, title: "Files and email together", text: "Index PDF, DOCX and TXT alongside an IMAP inbox, then ask a single question across all of it." },
+  { icon: Filter, title: "Precise filters", text: "Narrow by source type, date range, sender or one specific document when you already know where to look." },
+  { icon: Zap, title: "Streaming responses", text: "Tokens appear as they are generated, with a stop button and source cards the moment retrieval finishes." },
+];
 
-  useEffect(() => {
-    fetchHealthStatus()
-      .then((data) => {
-        setHealth(data);
-        setError(null);
-      })
-      .catch((err: unknown) => {
-        setError(err instanceof Error ? err.message : "Backend unreachable");
-      })
-      .finally(() => setLoading(false));
-  }, []);
+const STEPS = [
+  { n: "1", title: "Connect your sources", text: "Drag in PDF, DOCX or TXT files, or link a mailbox with an app password. Only the folder you choose is read." },
+  { n: "2", title: "We index in the background", text: "Documents are parsed, split into overlapping chunks, embedded and stored. You can keep working while it runs." },
+  { n: "3", title: "Ask and verify", text: "Get a streamed answer with numbered citations. Click any citation to open the exact passage it came from." },
+];
 
-  const toggleTheme = () => {
-    const html = document.documentElement;
-    html.classList.toggle("dark");
-    setIsDark(html.classList.contains("dark"));
-  };
+const SECURITY = [
+  { icon: Lock, title: "Encrypted credentials", text: "Mailbox passwords are encrypted at rest and used read-only." },
+  { icon: ShieldCheck, title: "Per-user isolation", text: "Every query is scoped to your account before any similarity search runs." },
+  { icon: KeyRound, title: "Short-lived sessions", text: "15-minute access tokens with rotating, revocable refresh tokens." },
+];
 
+const FAQ = [
+  { q: "Which file types and sources are supported?", a: "PDF, DOCX and plain text files up to 25 MB each, plus any IMAP mailbox such as Gmail or Outlook. More connectors are on the roadmap." },
+  { q: "Can the assistant make things up?", a: "It is instructed to answer only from retrieved passages and to say when the answer is not in your sources. Every claim carries a citation you can open and check." },
+  { q: "Who can see my documents and email?", a: "Only you. Retrieval is filtered by your user ID before search runs, mailbox credentials are encrypted, and disconnecting a source deletes everything indexed from it." },
+  { q: "Is my data used to train models?", a: "No. Your content is sent to the model provider only to answer your questions and is not used for training." },
+  { q: "How do you measure answer quality?", a: "A built-in evaluation page runs a fixed question set and reports hit-rate, MRR and faithfulness, so changes to retrieval can be compared before they ship." },
+];
+
+export default function Landing() {
   return (
-    <main className="mx-auto max-w-[1200px] px-6 py-10">
-      {/* Header */}
-      <header className="flex items-center justify-between border-b border-[var(--border)] pb-6">
-        <div>
-          <span className="font-mono text-xs uppercase tracking-wider text-[var(--primary)]">
-            Phase 1 · M0 Foundation
-          </span>
-          <h1 className="mt-1 text-2xl font-bold tracking-tight">
-            Multi-Source RAG Search
-          </h1>
-          <p className="mt-1 text-sm text-[var(--muted)]">
-            Unified natural-language search across PDFs, DOCX, TXT, and IMAP email with cited answers.
-          </p>
-        </div>
+    <div className="min-h-screen bg-background">
+      <SiteHeader />
+      <main>
+        {/* Hero */}
+        <section className="relative border-b border-border">
+          <div className="bg-dots pointer-events-none absolute inset-0" aria-hidden />
+          <div className="relative mx-auto max-w-6xl px-5 pb-20 pt-16 text-center sm:pt-24">
+            <Link href="/#features" className="group inline-flex items-center gap-2 rounded-full border border-border bg-surface px-3 py-1.5 text-xs font-medium text-muted transition-colors hover:text-foreground">
+              <span className="rounded-full bg-primary px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-white">New</span>
+              Email connector with sender and date filters
+              <ArrowRight className="h-3 w-3 transition-transform group-hover:translate-x-0.5" />
+            </Link>
+            <h1 className="mx-auto mt-7 max-w-4xl text-[2.6rem] font-extrabold leading-[1.08] sm:text-6xl">
+              Answers from your documents and email,<br className="hidden sm:block" /> <span className="text-primary">with the sources to prove it.</span>
+            </h1>
+            <p className="mx-auto mt-6 max-w-2xl text-base leading-relaxed text-muted sm:text-lg">
+              {BRAND.name} searches your PDFs, Word files and inbox together, then answers in plain language and links every fact to the exact page or message it came from.
+            </p>
+            <div className="mt-9 flex flex-col items-center justify-center gap-3 sm:flex-row">
+              <Link href="/register" className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-[10px] bg-primary px-7 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-primary-hover sm:w-auto">Start free<ArrowRight className="h-4 w-4" /></Link>
+              <Link href="/login" className="inline-flex h-12 w-full items-center justify-center rounded-[10px] border border-border bg-surface px-7 text-sm font-semibold transition-colors hover:bg-surface-2 sm:w-auto">Try the live demo</Link>
+            </div>
+            <ul className="mt-6 flex flex-wrap justify-center gap-x-6 gap-y-2 text-xs text-muted">
+              {["No credit card", "Setup in under 2 minutes", "Delete your data anytime"].map((t) => <li key={t} className="inline-flex items-center gap-1.5"><Check className="h-3.5 w-3.5 text-success" />{t}</li>)}
+            </ul>
 
-        <div className="flex items-center gap-3">
-          <Link
-            href="/login"
-            className="rounded-[8px] border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm font-medium transition-colors duration-150 hover:border-[var(--primary)]"
-          >
-            Sign in
-          </Link>
-          <Link
-            href="/register"
-            className="rounded-[8px] bg-[var(--primary)] px-3 py-2 text-sm font-semibold text-white transition-colors duration-150 hover:bg-[var(--primary-hover)]"
-          >
-            Get started
-          </Link>
-          <button
-            type="button"
-            onClick={toggleTheme}
-            aria-label="Toggle theme"
-            className="flex items-center gap-2 rounded-[8px] border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm font-medium transition-colors duration-150 hover:border-[var(--primary)]"
-          >
-            {isDark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
-            <span>{isDark ? "Light" : "Dark"}</span>
-          </button>
-        </div>
-      </header>
-
-      {/* API Health Card */}
-      <section className="mt-8 rounded-[10px] border border-[var(--border)] bg-[var(--surface)] p-6">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <Server className="h-5 w-5 text-[var(--primary)]" />
-            <h2 className="text-lg font-semibold">Backend API Status</h2>
+            <div className="mx-auto mt-14 max-w-5xl"><ProductMockup /></div>
           </div>
+        </section>
 
-          {loading ? (
-            <span className="font-mono text-xs text-[var(--warning)]">
-              Checking...
-            </span>
-          ) : health ? (
-            <span className="inline-flex items-center gap-1.5 font-mono text-xs text-[var(--success)]">
-              <CheckCircle2 className="h-4 w-4" />
-              {health.status.toUpperCase()}
-            </span>
-          ) : (
-            <span className="inline-flex items-center gap-1.5 font-mono text-xs text-[var(--danger)]">
-              <XCircle className="h-4 w-4" />
-              OFFLINE
-            </span>
-          )}
-        </div>
+        {/* Sources strip */}
+        <section aria-label="Supported sources" className="border-b border-border bg-surface">
+          <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-center gap-x-10 gap-y-3 px-5 py-6 text-sm text-muted">
+            <span className="text-xs font-semibold uppercase tracking-wider">Works with</span>
+            {[[FileText, "PDF"], [FileText, "Word (DOCX)"], [FileText, "Plain text"], [Mail, "Gmail"], [Mail, "Outlook"], [Mail, "Any IMAP"]].map(([Icon, label]) => {
+              const I = Icon as typeof FileText;
+              return <span key={label as string} className="inline-flex items-center gap-2 font-medium text-foreground/80"><I className="h-4 w-4 text-primary" />{label as string}</span>;
+            })}
+          </div>
+        </section>
 
-        {health && (
-          <dl className="mt-4 grid grid-cols-1 gap-4 border-t border-[var(--border)] pt-4 sm:grid-cols-3">
+        {/* Features */}
+        <section id="features" className="mx-auto max-w-6xl scroll-mt-20 px-5 py-24">
+          <div className="max-w-2xl">
+            <p className="text-sm font-semibold text-primary">Features</p>
+            <h2 className="mt-2 text-3xl font-extrabold sm:text-4xl">A retrieval pipeline you can actually trust</h2>
+            <p className="mt-3 text-muted">Not a chatbot wrapper. Each stage is measurable and replaceable.</p>
+          </div>
+          <div className="mt-12 grid gap-px overflow-hidden rounded-[14px] border border-border bg-border sm:grid-cols-2 lg:grid-cols-3">
+            {FEATURES.map(({ icon: Icon, title, text }) => (
+              <div key={title} className="bg-surface p-7 transition-colors hover:bg-surface-2">
+                <div className="flex h-10 w-10 items-center justify-center rounded-[10px] bg-primary-soft text-primary-soft-fg"><Icon className="h-5 w-5" /></div>
+                <h3 className="mt-5 text-base font-bold">{title}</h3>
+                <p className="mt-2 text-sm leading-relaxed text-muted">{text}</p>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        {/* How it works */}
+        <section id="how" className="scroll-mt-20 border-y border-border bg-surface py-24">
+          <div className="mx-auto max-w-6xl px-5">
+            <p className="text-sm font-semibold text-primary">How it works</p>
+            <h2 className="mt-2 max-w-2xl text-3xl font-extrabold sm:text-4xl">From a pile of files to a cited answer in three steps</h2>
+            <ol className="mt-12 grid gap-6 md:grid-cols-3">
+              {STEPS.map((s) => (
+                <li key={s.n} className="relative rounded-[14px] border border-border bg-background p-7">
+                  <span className="flex h-9 w-9 items-center justify-center rounded-full bg-primary font-[family-name:var(--font-manrope)] text-sm font-extrabold text-white">{s.n}</span>
+                  <h3 className="mt-5 text-lg font-bold">{s.title}</h3>
+                  <p className="mt-2 text-sm leading-relaxed text-muted">{s.text}</p>
+                </li>
+              ))}
+            </ol>
+          </div>
+        </section>
+
+        {/* Security */}
+        <section id="security" className="mx-auto max-w-6xl scroll-mt-20 px-5 py-24">
+          <div className="grid items-start gap-12 lg:grid-cols-[1fr_1.2fr]">
             <div>
-              <dt className="text-xs text-[var(--muted)]">Service</dt>
-              <dd className="mt-1 font-mono text-sm">{health.service}</dd>
+              <p className="text-sm font-semibold text-primary">Security and privacy</p>
+              <h2 className="mt-2 text-3xl font-extrabold sm:text-4xl">Your data stays yours</h2>
+              <p className="mt-3 text-muted">Private by default. We built access control into retrieval itself, not just the UI. Read how we handle data in our <Link href="/privacy" className="font-medium text-primary hover:underline">Privacy Policy</Link>.</p>
             </div>
-            <div>
-              <dt className="text-xs text-[var(--muted)]">Version</dt>
-              <dd className="mt-1 font-mono text-sm">{health.version}</dd>
+            <div className="space-y-3">
+              {SECURITY.map(({ icon: Icon, title, text }) => (
+                <div key={title} className="flex gap-4 rounded-[12px] border border-border bg-surface p-5">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] bg-primary-soft text-primary-soft-fg"><Icon className="h-5 w-5" /></div>
+                  <div><h3 className="text-base font-bold">{title}</h3><p className="mt-1 text-sm text-muted">{text}</p></div>
+                </div>
+              ))}
             </div>
-            <div>
-              <dt className="text-xs text-[var(--muted)]">Environment</dt>
-              <dd className="mt-1 font-mono text-sm">{health.environment}</dd>
+          </div>
+        </section>
+
+        {/* FAQ */}
+        <section id="faq" className="scroll-mt-20 border-t border-border bg-surface py-24">
+          <div className="mx-auto max-w-3xl px-5">
+            <h2 className="text-center text-3xl font-extrabold sm:text-4xl">Frequently asked questions</h2>
+            <div className="mt-10 divide-y divide-border rounded-[14px] border border-border bg-background">
+              {FAQ.map((f) => (
+                <details key={f.q} className="group px-6 py-5">
+                  <summary className="flex cursor-pointer items-center justify-between gap-4 text-[15px] font-semibold">
+                    {f.q}
+                    <ChevronDown className="h-4 w-4 shrink-0 text-muted transition-transform group-open:rotate-180" />
+                  </summary>
+                  <p className="mt-3 text-sm leading-relaxed text-muted">{f.a}</p>
+                </details>
+              ))}
             </div>
-          </dl>
-        )}
+          </div>
+        </section>
 
-        {error && (
-          <p className="mt-3 text-sm text-[var(--muted)]">
-            API not reachable ({error}). Start the backend on{" "}
-            <code className="font-mono text-[var(--foreground)]">localhost:8000</code>{" "}
-            or run <code className="font-mono text-[var(--foreground)]">make up</code>.
-          </p>
-        )}
-      </section>
-
-      {/* Upcoming Modules Preview */}
-      <section className="mt-6 grid grid-cols-1 gap-4 md:grid-cols-3">
-        <div className="rounded-[10px] border border-[var(--border)] bg-[var(--surface)] p-5">
-          <FileText className="h-5 w-5 text-[var(--primary)]" />
-          <h3 className="mt-3 font-semibold">Document Ingestion</h3>
-          <p className="mt-1 text-sm text-[var(--muted)]">
-            PDF, DOCX, and TXT parsing with chunking and background indexing (M2).
-          </p>
-        </div>
-
-        <div className="rounded-[10px] border border-[var(--border)] bg-[var(--surface)] p-5">
-          <Mail className="h-5 w-5 text-[var(--primary)]" />
-          <h3 className="mt-3 font-semibold">Email Connector</h3>
-          <p className="mt-1 text-sm text-[var(--muted)]">
-            Incremental IMAP sync with encrypted credential storage (M4).
-          </p>
-        </div>
-
-        <div className="rounded-[10px] border border-[var(--border)] bg-[var(--surface)] p-5">
-          <Database className="h-5 w-5 text-[var(--primary)]" />
-          <h3 className="mt-3 font-semibold">Hybrid Retrieval</h3>
-          <p className="mt-1 text-sm text-[var(--muted)]">
-            Vector + BM25 search with RRF fusion and cross-encoder reranking (M5–M6).
-          </p>
-        </div>
-      </section>
-    </main>
+        {/* CTA */}
+        <section className="mx-auto max-w-6xl px-5 py-24">
+          <div className="relative overflow-hidden rounded-[18px] bg-[#0a0e1a] px-6 py-16 text-center text-white">
+            <div className="bg-dots-light pointer-events-none absolute inset-0 opacity-60" aria-hidden />
+            <div className="relative">
+              <h2 className="text-3xl font-extrabold sm:text-4xl">Stop searching. Start asking.</h2>
+              <p className="mx-auto mt-3 max-w-md text-slate-300">Create a free account and get your first cited answer in under two minutes.</p>
+              <Link href="/register" className="mt-8 inline-flex h-12 items-center gap-2 rounded-[10px] bg-primary px-7 text-sm font-semibold text-white transition-colors hover:bg-primary-hover">Get started free<ArrowRight className="h-4 w-4" /></Link>
+            </div>
+          </div>
+        </section>
+      </main>
+      <SiteFooter />
+    </div>
   );
 }

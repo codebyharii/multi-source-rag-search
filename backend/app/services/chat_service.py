@@ -1,0 +1,223 @@
+"""Chat & RAG orchestration service: retrieval, streaming generation, and persistence."""
+
+from __future__ import annotations
+
+from collections.abc import AsyncIterator
+import time
+
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import selectinload
+
+from app.core.config import Settings
+from app.llm.citations import build_citation_payloads, strip_invalid_citations
+from app.llm.client import LLMClient, get_llm_client
+from app.llm.prompts import build_rag_messages
+from app.llm.streaming import format_sse_event
+from app.models.conversation import Conversation
+from app.models.message import Message
+from app.retrieval.hybrid import hybrid_retrieve
+from app.retrieval.vector_store import VectorStore, get_vector_store
+from app.schemas.chat import AskFilters
+
+
+class ChatError(Exception):
+    """Domain error for conversation/message access issues."""
+
+    def __init__(self, message: str, status_code: int = 404) -> None:
+        super().__init__(message)
+        self.message = message
+        self.status_code = status_code
+
+
+async def get_or_create_conversation(
+    user_id: str,
+    conversation_id: str | None,
+    first_question: str,
+    db: AsyncSession,
+) -> Conversation:
+    """Fetch an existing user-owned conversation or create a new one."""
+    if conversation_id:
+        result = await db.execute(
+            select(Conversation).where(
+                Conversation.id == conversation_id,
+                Conversation.user_id == user_id,
+            )
+        )
+        conv = result.scalar_one_or_none()
+        if conv is None:
+            raise ChatError("Conversation not found", status_code=404)
+        return conv
+
+    title = first_question.strip()[:80] or "New Conversation"
+    conv = Conversation(user_id=user_id, title=title)
+    db.add(conv)
+    await db.commit()
+    await db.refresh(conv)
+    return conv
+
+
+async def stream_ask_response(
+    user_id: str,
+    question: str,
+    conversation_id: str | None,
+    filters: AskFilters | None,
+    db: AsyncSession,
+    settings: Settings,
+    vector_store: VectorStore | None = None,
+    llm_client: LLMClient | None = None,
+) -> AsyncIterator[str]:
+    """
+    Execute the full /ask RAG pipeline and yield SSE events:
+    1. Persist user message
+    2. Retrieve user-scoped chunks from VectorStore
+    3. Emit `citations` event (or refuse if no context)
+    4. Stream LLM `token` events
+    5. Persist assistant message and emit `done` event
+    """
+    start_ms = time.perf_counter()
+    conv = await get_or_create_conversation(user_id, conversation_id, question, db)
+
+    user_msg = Message(conversation_id=conv.id, role="user", content=question)
+    db.add(user_msg)
+    await db.commit()
+
+    store = vector_store or get_vector_store(settings)
+    filter_dict = filters.model_dump(exclude_none=True) if filters else None
+    retrieval_start = time.perf_counter()
+    chunks = await hybrid_retrieve(
+        user_id=user_id,
+        query_text=question,
+        db=db,
+        vector_store=store,
+        settings=settings,
+        filters=filter_dict,
+        top_k=settings.retrieval_top_k,
+    )
+    retrieval_ms = int((time.perf_counter() - retrieval_start) * 1000)
+
+    citations = build_citation_payloads(chunks)
+    yield format_sse_event("citations", citations)
+
+    if not chunks:
+        no_data_text = (
+            "I do not have enough information in your uploaded documents to answer this question."
+        )
+        yield format_sse_event("token", {"text": no_data_text})
+        latency_ms = int((time.perf_counter() - start_ms) * 1000)
+        assistant_msg = Message(
+            conversation_id=conv.id,
+            role="assistant",
+            content=no_data_text,
+            citations=[],
+            usage={"input_tokens": 0, "output_tokens": len(no_data_text) // 4},
+            latency_ms=latency_ms,
+        )
+        db.add(assistant_msg)
+        await db.commit()
+        await db.refresh(assistant_msg)
+        yield format_sse_event(
+            "done",
+            {
+                "message_id": assistant_msg.id,
+                "conversation_id": conv.id,
+                "usage": assistant_msg.usage,
+                "latency_ms": latency_ms,
+            },
+        )
+        return
+
+    client = llm_client or get_llm_client(settings)
+    messages = build_rag_messages(question, chunks)
+    collected_tokens: list[str] = []
+
+    try:
+        async for token in client.stream(messages):
+            collected_tokens.append(token)
+            yield format_sse_event("token", {"text": token})
+    except Exception as exc:
+        yield format_sse_event(
+            "error",
+            {"code": "llm_stream_error", "message": str(exc)},
+        )
+        return
+
+    raw_answer = "".join(collected_tokens)
+    clean_answer = strip_invalid_citations(raw_answer, max_index=len(chunks))
+    latency_ms = int((time.perf_counter() - start_ms) * 1000)
+    usage = {
+        "input_tokens": sum(len(m["content"]) // 4 for m in messages),
+        "output_tokens": max(1, len(clean_answer) // 4),
+        "retrieval_ms": retrieval_ms,
+    }
+
+    assistant_msg = Message(
+        conversation_id=conv.id,
+        role="assistant",
+        content=clean_answer,
+        citations=citations,
+        usage=usage,
+        latency_ms=latency_ms,
+    )
+    db.add(assistant_msg)
+    await db.commit()
+    await db.refresh(assistant_msg)
+
+    yield format_sse_event(
+        "done",
+        {
+            "message_id": assistant_msg.id,
+            "conversation_id": conv.id,
+            "usage": usage,
+            "latency_ms": latency_ms,
+        },
+    )
+
+
+async def list_user_conversations(user_id: str, db: AsyncSession) -> list[Conversation]:
+    """Return all conversations owned by user_id ordered newest first."""
+    result = await db.execute(
+        select(Conversation)
+        .where(Conversation.user_id == user_id)
+        .order_by(Conversation.created_at.desc())
+    )
+    return list(result.scalars().all())
+
+
+async def get_user_conversation(
+    conversation_id: str,
+    user_id: str,
+    db: AsyncSession,
+) -> Conversation:
+    """Fetch a conversation with its messages, enforcing ownership."""
+    result = await db.execute(
+        select(Conversation)
+        .options(selectinload(Conversation.messages))
+        .where(Conversation.id == conversation_id, Conversation.user_id == user_id)
+    )
+    conv = result.scalar_one_or_none()
+    if conv is None:
+        raise ChatError("Conversation not found", status_code=404)
+    return conv
+
+
+async def set_message_feedback(
+    message_id: str,
+    user_id: str,
+    feedback: int | None,
+    db: AsyncSession,
+) -> Message:
+    """Update thumbs up/down feedback on a message owned by user_id."""
+    result = await db.execute(
+        select(Message)
+        .join(Conversation, Message.conversation_id == Conversation.id)
+        .where(Message.id == message_id, Conversation.user_id == user_id)
+    )
+    msg = result.scalar_one_or_none()
+    if msg is None:
+        raise ChatError("Message not found", status_code=404)
+
+    msg.feedback = feedback
+    await db.commit()
+    await db.refresh(msg)
+    return msg

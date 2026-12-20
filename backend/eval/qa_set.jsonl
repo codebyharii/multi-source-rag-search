@@ -1,0 +1,20 @@
+{"question": "What are the standard working hours?", "expected_doc": "handbook.pdf", "expected_page": 1, "reference_answer": "Employees work from 9:30 AM to 6:00 PM, Monday to Friday."}
+{"question": "How many remote work days are allowed per week?", "expected_doc": "handbook.pdf", "expected_page": 1, "reference_answer": "Up to 3 remote days per week on Tuesday, Wednesday, and Thursday."}
+{"question": "Which days are mandatory in-office days?", "expected_doc": "handbook.pdf", "expected_page": 1, "reference_answer": "Mondays and Fridays are mandatory in-office collaboration days."}
+{"question": "How many paid vacation days do employees receive?", "expected_doc": "handbook.pdf", "expected_page": 1, "reference_answer": "Employees receive 20 paid vacation days per year."}
+{"question": "How many sick days are provided annually?", "expected_doc": "handbook.pdf", "expected_page": 1, "reference_answer": "All team members get 10 sick days per year."}
+{"question": "What is the annual learning and development budget?", "expected_doc": "handbook.pdf", "expected_page": 2, "reference_answer": "Full-time employees receive an annual learning budget of $1,500."}
+{"question": "Within how many days must a learning receipt be submitted?", "expected_doc": "handbook.pdf", "expected_page": 2, "reference_answer": "Submit receipts in the HR Portal within 30 days of purchase."}
+{"question": "What equipment do new hires receive?", "expected_doc": "handbook.pdf", "expected_page": 2, "reference_answer": "New hires receive a MacBook Pro, a 27-inch external monitor, and noise-canceling headphones."}
+{"question": "What is the home office setup stipend?", "expected_doc": "handbook.pdf", "expected_page": 2, "reference_answer": "A one-time $500 stipend for a home office desk and chair."}
+{"question": "How many approvals are required before merging a pull request?", "expected_doc": "handbook.pdf", "expected_page": 3, "reference_answer": "All pull requests require at least 2 approvals from teammates."}
+{"question": "When do weekly sprint demos take place?", "expected_doc": "handbook.pdf", "expected_page": 3, "reference_answer": "Every Friday at 4:00 PM in the main conference room."}
+{"question": "What is the customer refund window?", "expected_doc": "refund-policy.pdf", "expected_page": 2, "reference_answer": "Customers can request a full refund within 30 days of purchase."}
+{"question": "How are annual plans refunded after 30 days?", "expected_doc": "refund-policy.pdf", "expected_page": 3, "reference_answer": "Annual plans cancelled later are prorated for unused full months."}
+{"question": "Are one-time setup fees refundable?", "expected_doc": "refund-policy.pdf", "expected_page": 3, "reference_answer": "One-time onboarding and setup fees are non-refundable after kickoff."}
+{"question": "How long do approved refunds take to process?", "expected_doc": "refund-policy.pdf", "expected_page": 4, "reference_answer": "Approved refunds are returned to the original payment method within 5 to 7 business days."}
+{"question": "What is the Q4 engineering cloud budget?", "expected_doc": "Q4 Budget Approval", "expected_page": 1, "reference_answer": "The Q4 cloud infrastructure budget is approved for $5,000."}
+{"question": "When is the v2.1 release scheduled?", "expected_doc": "Sprint Review Notes", "expected_page": 1, "reference_answer": "The release is scheduled for Friday."}
+{"question": "Which database is used for relational storage?", "expected_doc": "architecture.txt", "expected_page": 1, "reference_answer": "PostgreSQL 16 is used for relational data."}
+{"question": "Which vector database is used by default?", "expected_doc": "architecture.txt", "expected_page": 1, "reference_answer": "ChromaDB is used as the default vector store."}
+{"question": "How are IMAP credentials protected at rest?", "expected_doc": "security.txt", "expected_page": 1, "reference_answer": "IMAP credentials are encrypted at rest using Fernet symmetric encryption."}

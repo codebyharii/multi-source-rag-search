@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+import base64
 from datetime import datetime, timedelta, timezone
 import hashlib
 import secrets
 from typing import Any
 
+from cryptography.fernet import Fernet
 import jwt
 from passlib.context import CryptContext
 
@@ -63,3 +65,23 @@ def generate_refresh_token() -> str:
 def hash_refresh_token(raw_token: str) -> str:
     """Hash a refresh token with SHA-256 before storing or querying in DB."""
     return hashlib.sha256(raw_token.encode("utf-8")).hexdigest()
+
+
+def _get_fernet(settings: Settings) -> Fernet:
+    """Return a Fernet cipher using ENCRYPTION_KEY (or derived dev key)."""
+    if settings.encryption_key:
+        key_bytes = settings.encryption_key.encode("utf-8")
+    else:
+        digest = hashlib.sha256(settings.jwt_secret.encode("utf-8")).digest()
+        key_bytes = base64.urlsafe_b64encode(digest)
+    return Fernet(key_bytes)
+
+
+def encrypt_secret(plaintext: str, settings: Settings) -> str:
+    """Encrypt sensitive credentials (e.g., IMAP app-password) at rest."""
+    return _get_fernet(settings).encrypt(plaintext.encode("utf-8")).decode("utf-8")
+
+
+def decrypt_secret(ciphertext: str, settings: Settings) -> str:
+    """Decrypt stored credentials."""
+    return _get_fernet(settings).decrypt(ciphertext.encode("utf-8")).decode("utf-8")

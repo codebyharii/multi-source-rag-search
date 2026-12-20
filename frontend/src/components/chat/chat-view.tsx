@@ -1,0 +1,90 @@
+"use client";
+
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
+import { FileSearch, Mail, ShieldCheck, Sparkles } from "lucide-react";
+import { Composer } from "./composer";
+import { defaultFilters } from "./filter-bar";
+import { MessageBubble } from "./message";
+import { SourcePanel } from "./source-panel";
+import { Button } from "@/components/ui/button";
+import { useData } from "@/lib/data-store";
+import type { Citation, Filters } from "@/lib/types";
+
+const SUGGESTIONS = [
+  { icon: FileSearch, text: "What is our refund window?" },
+  { icon: ShieldCheck, text: "How is customer data encrypted?" },
+  { icon: Mail, text: "Which invoice is overdue?" },
+  { icon: Sparkles, text: "What is planned for Q3?" },
+];
+
+export function ChatView({ conversationId }: { conversationId: string | null }) {
+  const router = useRouter();
+  const { ready, conversations, createConversation, sendMessage, stopGeneration, setFeedback, isGenerating } = useData();
+  const [filters, setFilters] = useState<Filters>(defaultFilters);
+  const [citation, setCitation] = useState<Citation | null>(null);
+  const bottom = useRef<HTMLDivElement>(null);
+
+  const conv = conversationId ? conversations.find((c) => c.id === conversationId) : null;
+  const generating = conversationId ? isGenerating(conversationId) : false;
+  const lastContent = conv?.messages.at(-1)?.content;
+
+  useEffect(() => {
+    bottom.current?.scrollIntoView({ behavior: "smooth", block: "end" });
+  }, [conv?.messages.length, lastContent]);
+
+  if (conversationId && ready && !conv) {
+    return (
+      <div className="flex h-full flex-col items-center justify-center gap-3 p-6 text-center">
+        <h2 className="text-lg font-bold">Conversation not found</h2>
+        <p className="text-sm text-muted">It may have been deleted.</p>
+        <Link href="/chat"><Button variant="secondary">Start a new chat</Button></Link>
+      </div>
+    );
+  }
+
+  const send = (text: string) => {
+    if (conversationId) {
+      sendMessage(conversationId, text, filters);
+    } else {
+      const id = createConversation();
+      sendMessage(id, text, filters);
+      router.push(`/chat/${id}`);
+    }
+  };
+
+  const empty = !conv || conv.messages.length === 0;
+
+  return (
+    <div className="relative flex h-full min-w-0">
+      <div className="flex min-w-0 flex-1 flex-col">
+        <div className="flex-1 overflow-y-auto">
+          {empty ? (
+            <div className="mx-auto flex h-full max-w-2xl flex-col items-center justify-center px-4 py-10 text-center">
+              <div className="mb-5 flex h-14 w-14 items-center justify-center rounded-2xl bg-primary-soft text-primary-soft-fg"><Sparkles className="h-6 w-6" /></div>
+              <h1 className="text-3xl font-extrabold">What do you want to know?</h1>
+              <p className="mt-2 max-w-md text-sm text-muted">Ask in plain language. Answers come only from your uploaded files and connected email, with citations.</p>
+              <div className="mt-8 grid w-full gap-2.5 sm:grid-cols-2">
+                {SUGGESTIONS.map(({ icon: Icon, text }) => (
+                  <button key={text} onClick={() => send(text)} className="flex cursor-pointer items-center gap-3 rounded-[10px] border border-border bg-surface p-3.5 text-left text-sm transition-all hover:-translate-y-0.5 hover:border-primary/50 hover:shadow-md">
+                    <Icon className="h-4 w-4 shrink-0 text-primary" />{text}
+                  </button>
+                ))}
+              </div>
+            </div>
+          ) : (
+            <div className="mx-auto max-w-3xl space-y-6 px-4 py-6">
+              {conv.messages.map((m) => (
+                <MessageBubble key={m.id} message={m} onCite={setCitation} onFeedback={(v) => setFeedback(conv.id, m.id, v)} />
+              ))}
+              <div ref={bottom} />
+            </div>
+          )}
+        </div>
+        <Composer generating={generating} filters={filters} onFilters={setFilters} onSend={send} onStop={() => conversationId && stopGeneration(conversationId)} />
+      </div>
+      {citation && <SourcePanel citation={citation} onClose={() => setCitation(null)} />}
+    </div>
+  );
+}

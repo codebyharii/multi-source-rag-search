@@ -449,13 +449,13 @@ Agar tum ek AI coding agent ho aur is repo ko build kar rahe ho:
 
 - [x] **M0 Foundation:** repo, Docker Compose (api, db, redis, chroma, web), config, health endpoint, CI
 - [x] **M1 Auth:** register/login/refresh/logout, JWT, frontend auth pages + route guard
-- [ ] **M2 Ingestion:** `/documents/upload`, parsers, chunker, embed, store, worker, status UI
-- [ ] **M3 Ask:** retrieval → LLM → SSE streaming → chat UI with citations
-- [ ] **M4 Email:** IMAP connect/sync, email parsing, metadata, sources page
-- [ ] **M5 Hybrid + filters:** BM25, RRF, metadata filter UI
-- [ ] **M6 Rerank:** cross-encoder, toggle, latency check
-- [ ] **M7 Eval:** QA set, metrics, ablation table, eval page
-- [ ] **M8 Polish & ship:** rate limits, error states, a11y, e2e tests, prod compose, live deploy, demo GIF
+- [x] **M2 Ingestion:** `/documents/upload`, parsers, chunker, embed, store, worker, status UI
+- [x] **M3 Ask:** retrieval → LLM → SSE streaming → chat UI with citations
+- [x] **M4 Email:** IMAP connect/sync, email parsing, metadata, sources page
+- [x] **M5 Hybrid + filters:** BM25, RRF, metadata filter UI
+- [x] **M6 Rerank:** cross-encoder, toggle, latency check
+- [x] **M7 Eval:** QA set, metrics, ablation table, eval page
+- [x] **M8 Polish & ship:** rate limits, error states, a11y, e2e tests, prod compose, live deploy, demo GIF
 
 Course mapping (sheet ke topics): RAG concept → M2/M3 · Document parsing → M2 · Chunking → M2 · RAG API → M3 · Source citation → M3 · Hybrid search → M5 · Email ingestion → M4 · Metadata filtering → M5 · Reranking → M6 · RAG evaluation → M7.
 

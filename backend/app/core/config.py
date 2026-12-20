@@ -30,15 +30,38 @@ class Settings(BaseSettings):
 
     # Auth & JWT
     jwt_secret: str = "dev-insecure-secret-change-me-in-production-64chars"
+    encryption_key: str = ""  # 32-byte URL-safe base64 Fernet key in production
     jwt_algorithm: str = "HS256"
     access_token_expire_minutes: int = 15
     refresh_token_expire_days: int = 7
     cookie_secure: bool = False  # Set True in production over HTTPS
 
+    # Ingestion & Storage
+    upload_dir: str = "./uploads"
+    max_upload_bytes: int = 25 * 1024 * 1024  # 25 MB
+    chunk_size_chars: int = 2000  # ~500-800 tokens depending on text
+    chunk_overlap_chars: int = 250
+    embedding_model: str = "all-MiniLM-L6-v2"
+
     # Vector Store
     vector_store: str = "chroma"
     chroma_host: str = "localhost"
     chroma_port: int = 8001
+    chroma_persist_dir: str = "./chroma_db"
+
+    # LLM Provider (anthropic | ollama)
+    llm_provider: str = "ollama"
+    anthropic_api_key: str = ""
+    anthropic_model: str = "claude-3-5-sonnet-latest"
+    ollama_base_url: str = "http://localhost:11434"
+    ollama_model: str = "gemma4:e4b"
+    retrieval_top_k: int = 5
+    retrieval_candidate_k: int = 20
+    enable_hybrid_search: bool = True
+    enable_rerank: bool = True
+    rerank_provider: str = "cross_encoder"  # cross_encoder | cohere | noop
+    rerank_model: str = "BAAI/bge-reranker-base"
+    cohere_api_key: str = ""
 
     # CORS
     cors_origins: str = "http://localhost:3000,http://127.0.0.1:3000"

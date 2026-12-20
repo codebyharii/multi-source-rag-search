@@ -6,11 +6,16 @@ from collections.abc import Awaitable, Callable
 import uuid
 
 from fastapi import FastAPI, HTTPException, Request, Response
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 import structlog
 
 from app.api.v1.auth import router as auth_router
+from app.api.v1.chat import router as chat_router
+from app.api.v1.documents import router as documents_router
+from app.api.v1.email import router as email_router
+from app.api.v1.eval import router as eval_router
 from app.api.v1.health import router as health_router
 from app.core.config import get_settings
 from app.core.logging import configure_logging
@@ -47,6 +52,10 @@ async def request_id_logging_middleware(
 
     response = await call_next(request)
     response.headers["X-Request-ID"] = request_id
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["X-Frame-Options"] = "DENY"
+    response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+    response.headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()"
     logger.info(
         "http_request",
         method=request.method,
@@ -61,6 +70,7 @@ async def http_exception_handler(_request: Request, exc: HTTPException) -> JSONR
     """Return consistent error shape as specified in Section 8."""
     return JSONResponse(
         status_code=exc.status_code,
+        headers=exc.headers,
         content={
             "error": {
                 "code": f"http_{exc.status_code}",
@@ -71,5 +81,26 @@ async def http_exception_handler(_request: Request, exc: HTTPException) -> JSONR
     )
 
 
+@app.exception_handler(RequestValidationError)
+async def validation_exception_handler(
+    _request: Request, exc: RequestValidationError
+) -> JSONResponse:
+    """Normalize Pydantic 422 validation errors into the standard error envelope."""
+    return JSONResponse(
+        status_code=422,
+        content={
+            "error": {
+                "code": "validation_error",
+                "message": "Request validation failed",
+                "details": {"errors": exc.errors()},
+            }
+        },
+    )
+
+
 app.include_router(health_router, prefix="/api/v1")
 app.include_router(auth_router, prefix="/api/v1")
+app.include_router(documents_router, prefix="/api/v1")
+app.include_router(chat_router, prefix="/api/v1")
+app.include_router(email_router, prefix="/api/v1")
+app.include_router(eval_router, prefix="/api/v1")
