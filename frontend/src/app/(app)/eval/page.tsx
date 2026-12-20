@@ -22,34 +22,32 @@ function Toggle({ checked, onChange, label }: { checked: boolean; onChange: (v: 
 }
 
 export default function EvalPage() {
-  const { documents, evalRuns, evalRunning, runEval, seedSampleEvalDocs } = useData();
+  const { documents, evalRuns, evalRunning, runEval } = useData();
   const readyDocs = documents.filter((d) => d.status === "ready");
-  const hasSampleDocs = readyDocs.some((d) => d.filename === "handbook.pdf");
   const [config, setConfig] = useState<EvalRun["config"]>({ hybrid: true, rerank: true, topK: 5 });
   const [selectedDocId, setSelectedDocId] = useState<string>("");
   const [questionsText, setQuestionsText] = useState<string>("");
-  const [seeding, setSeeding] = useState(false);
   const [openId, setOpenId] = useState<string | null>(null);
-  const latest = evalRuns[0];
-  const ablation = [...evalRuns].filter((r) => ["Vector only", "Hybrid (BM25 + vector)", "Hybrid + rerank"].includes(r.label)).sort((a, b) => a.hitRate - b.hitRate);
 
-  const handleSeedSamples = async () => {
-    setSeeding(true);
-    try {
-      await seedSampleEvalDocs();
-    } finally {
-      setSeeding(false);
+  const effectiveDocId = selectedDocId || (readyDocs[0] ? (readyDocs[0].serverId ?? readyDocs[0].id) : "");
+  const latest = evalRuns[0];
+  const latestByLabel = new Map<string, EvalRun>();
+  for (const r of evalRuns) {
+    if (["Vector only", "Hybrid (BM25 + vector)", "Hybrid + rerank"].includes(r.label) && !latestByLabel.has(r.label)) {
+      latestByLabel.set(r.label, r);
     }
-  };
+  }
+  const ablation = Array.from(latestByLabel.values()).sort((a, b) => a.hitRate - b.hitRate);
 
   const handleRun = () => {
     const questions = questionsText
       .split("\n")
       .map((q) => q.trim())
       .filter(Boolean);
+    if (!effectiveDocId || !questions.length) return;
     runEval(config, {
-      documentId: selectedDocId || undefined,
-      questions: questions.length ? questions : undefined,
+      documentId: effectiveDocId,
+      questions,
     });
   };
 
@@ -84,42 +82,27 @@ export default function EvalPage() {
           <div className="mt-4 space-y-3.5">
             <div>
               <label htmlFor="eval-doc" className="mb-1.5 block text-sm font-medium">Target document</label>
-              <select
-                id="eval-doc"
-                value={selectedDocId}
-                onChange={(e) => setSelectedDocId(e.target.value)}
-                className="h-9 w-full cursor-pointer rounded-[8px] border border-border bg-surface px-3 text-sm focus:border-primary focus:outline-none"
-              >
-                <option value="">Default 20-question benchmark</option>
-                {readyDocs.map((d) => (
-                  <option key={d.serverId ?? d.id} value={d.serverId ?? d.id}>
-                    {d.filename}
-                  </option>
-                ))}
-              </select>
+              {readyDocs.length === 0 ? (
+                <p className="rounded-[8px] border border-border bg-surface-2 p-3 text-xs text-muted">
+                  No uploaded documents ready yet. Upload a PDF or document on the Documents page first.
+                </p>
+              ) : (
+                <select
+                  id="eval-doc"
+                  value={effectiveDocId}
+                  onChange={(e) => setSelectedDocId(e.target.value)}
+                  className="h-9 w-full cursor-pointer rounded-[8px] border border-border bg-surface px-3 text-sm focus:border-primary focus:outline-none"
+                >
+                  {readyDocs.map((d) => (
+                    <option key={d.serverId ?? d.id} value={d.serverId ?? d.id}>
+                      {d.filename}
+                    </option>
+                  ))}
+                </select>
+              )}
             </div>
 
-            {!selectedDocId && !hasSampleDocs && (
-              <div className="rounded-[8px] border border-border bg-surface-2 p-3 text-xs text-muted">
-                <p>
-                  The 20-question benchmark uses 6 sample docs (<span className="font-mono text-fg">handbook.pdf</span>,{" "}
-                  <span className="font-mono text-fg">refund-policy.pdf</span>, etc.) that aren&apos;t in your library yet.
-                  Pick your own PDF above or load the sample docs in 1 click:
-                </p>
-                <Button
-                  type="button"
-                  variant="secondary"
-                  size="sm"
-                  className="mt-2.5 w-full"
-                  onClick={handleSeedSamples}
-                  loading={seeding}
-                >
-                  {seeding ? "Loading sample docs…" : "Load sample benchmark docs"}
-                </Button>
-              </div>
-            )}
-
-            {selectedDocId && (
+            {effectiveDocId && (
               <div>
                 <label htmlFor="eval-questions" className="mb-1.5 block text-sm font-medium">
                   Test questions <span className="font-normal text-muted">(one per line)</span>
@@ -147,7 +130,7 @@ export default function EvalPage() {
           <Button
             className="mt-5 w-full"
             onClick={handleRun}
-            disabled={Boolean(selectedDocId && !questionsText.trim())}
+            disabled={!effectiveDocId || !questionsText.trim()}
             loading={evalRunning}
           >
             {!evalRunning && <Play className="h-4 w-4" />}
