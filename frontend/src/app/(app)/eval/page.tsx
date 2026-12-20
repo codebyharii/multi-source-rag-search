@@ -34,7 +34,7 @@ export default function EvalPage() {
 
       {latest && (
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-          {[["Hit-rate @5", pct(latest.hitRate)], ["MRR", latest.mrr.toFixed(2)], ["Faithfulness", pct(latest.faithfulness)], ["Avg latency", `${(latest.avgLatencyMs / 1000).toFixed(1)}s`]].map(([l, v]) => (
+          {[["Hit-rate @5", pct(latest.hitRate)], ["MRR", latest.mrr.toFixed(2)], ["Faithfulness", pct(latest.faithfulness)], ["Avg latency", latest.avgLatencyMs ? `${(latest.avgLatencyMs / 1000).toFixed(1)}s` : "—"]].map(([l, v]) => (
             <Card key={l} className="p-4"><p className="text-xs text-muted">{l}</p><p className="mt-1 font-[family-name:var(--font-manrope)] text-3xl font-extrabold text-primary">{v}</p><p className="mt-1 truncate text-[11px] text-muted">{latest.label}</p></Card>
           ))}
         </div>
@@ -66,7 +66,7 @@ export default function EvalPage() {
               </select>
             </div>
           </div>
-          <Button className="mt-5 w-full" onClick={() => runEval(config)} loading={evalRunning}>{!evalRunning && <Play className="h-4 w-4" />}{evalRunning ? "Running 10 questions…" : "Run evaluation"}</Button>
+          <Button className="mt-5 w-full" onClick={() => runEval(config)} loading={evalRunning}>{!evalRunning && <Play className="h-4 w-4" />}{evalRunning ? "Running evaluation…" : "Run evaluation"}</Button>
         </Card>
       </div>
 

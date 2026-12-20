@@ -99,8 +99,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <button className="rounded p-1.5 text-muted hover:bg-surface-2 lg:hidden" onClick={() => setOpen(true)} aria-label="Open menu">
             <Menu className="h-5 w-5" />
           </button>
-          <span className="rounded-full bg-warning/15 px-2.5 py-1 text-[11px] font-medium text-warning">Demo mode · mock data, no backend connected</span>
-          <div className="ml-auto"><ThemeToggle /></div>
+                    <div className="ml-auto"><ThemeToggle /></div>
         </header>
         <main className="min-h-0 flex-1 overflow-y-auto">{children}</main>
       </div>

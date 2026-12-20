@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.responses import StreamingResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -20,6 +20,7 @@ from app.schemas.chat import (
 )
 from app.services.chat_service import (
     ChatError,
+    delete_user_conversation,
     get_user_conversation,
     list_user_conversations,
     set_message_feedback,
@@ -77,6 +78,20 @@ async def get_conversation(
     except ChatError as err:
         raise HTTPException(status_code=err.status_code, detail=err.message) from err
     return ConversationDetail.model_validate(conv)
+
+
+@router.delete("/conversations/{conversation_id}", status_code=status.HTTP_200_OK)
+async def delete_conversation(
+    conversation_id: str,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> dict[str, str]:
+    """Delete a conversation and all of its messages."""
+    try:
+        await delete_user_conversation(conversation_id, current_user.id, db)
+    except ChatError as err:
+        raise HTTPException(status_code=err.status_code, detail=err.message) from err
+    return {"status": "deleted", "conversation_id": conversation_id}
 
 
 @router.post("/messages/{message_id}/feedback", response_model=MessageResponse)

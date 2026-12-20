@@ -9,13 +9,13 @@ const FEATURES = [
   { icon: Quote, title: "Cited answers", text: "Every claim links to a filename and page, or to the exact email. If your sources do not say it, the assistant says so instead of guessing." },
   { icon: GitMerge, title: "Hybrid search", text: "Keyword and semantic retrieval fused with reciprocal rank fusion, so exact IDs and loosely worded questions both land." },
   { icon: Layers, title: "Reranking", text: "A cross-encoder re-scores the top candidates and pushes the best passage to the front before the model writes a word." },
-  { icon: Mail, title: "Files and email together", text: "Index PDF, DOCX and TXT alongside an IMAP inbox, then ask a single question across all of it." },
+  { icon: Mail, title: "Files and email together", text: "Index PDF, DOCX, TXT, CSV and Excel files alongside an IMAP inbox, then ask a single question across all of it." },
   { icon: Filter, title: "Precise filters", text: "Narrow by source type, date range, sender or one specific document when you already know where to look." },
   { icon: Zap, title: "Streaming responses", text: "Tokens appear as they are generated, with a stop button and source cards the moment retrieval finishes." },
 ];
 
 const STEPS = [
-  { n: "1", title: "Connect your sources", text: "Drag in PDF, DOCX or TXT files, or link a mailbox with an app password. Only the folder you choose is read." },
+  { n: "1", title: "Connect your sources", text: "Drag in PDF, Word, text or spreadsheet files, or link a mailbox with an app password. Only the folder you choose is read." },
   { n: "2", title: "We index in the background", text: "Documents are parsed, split into overlapping chunks, embedded and stored. You can keep working while it runs." },
   { n: "3", title: "Ask and verify", text: "Get a streamed answer with numbered citations. Click any citation to open the exact passage it came from." },
 ];
@@ -27,7 +27,7 @@ const SECURITY = [
 ];
 
 const FAQ = [
-  { q: "Which file types and sources are supported?", a: "PDF, DOCX and plain text files up to 25 MB each, plus any IMAP mailbox such as Gmail or Outlook. More connectors are on the roadmap." },
+  { q: "Which file types and sources are supported?", a: "PDF, DOCX, plain text, CSV and XLSX files up to 25 MB each, plus any IMAP mailbox such as Gmail or Outlook. More connectors are on the roadmap." },
   { q: "Can the assistant make things up?", a: "It is instructed to answer only from retrieved passages and to say when the answer is not in your sources. Every claim carries a citation you can open and check." },
   { q: "Who can see my documents and email?", a: "Only you. Retrieval is filtered by your user ID before search runs, mailbox credentials are encrypted, and disconnecting a source deletes everything indexed from it." },
   { q: "Is my data used to train models?", a: "No. Your content is sent to the model provider only to answer your questions and is not used for training." },
@@ -56,7 +56,7 @@ export default function Landing() {
             </p>
             <div className="mt-9 flex flex-col items-center justify-center gap-3 sm:flex-row">
               <Link href="/register" className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-[10px] bg-primary px-7 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-primary-hover sm:w-auto">Start free<ArrowRight className="h-4 w-4" /></Link>
-              <Link href="/login" className="inline-flex h-12 w-full items-center justify-center rounded-[10px] border border-border bg-surface px-7 text-sm font-semibold transition-colors hover:bg-surface-2 sm:w-auto">Try the live demo</Link>
+              <Link href="/login" className="inline-flex h-12 w-full items-center justify-center rounded-[10px] border border-border bg-surface px-7 text-sm font-semibold transition-colors hover:bg-surface-2 sm:w-auto">Sign in</Link>
             </div>
             <ul className="mt-6 flex flex-wrap justify-center gap-x-6 gap-y-2 text-xs text-muted">
               {["No credit card", "Setup in under 2 minutes", "Delete your data anytime"].map((t) => <li key={t} className="inline-flex items-center gap-1.5"><Check className="h-3.5 w-3.5 text-success" />{t}</li>)}
@@ -70,7 +70,7 @@ export default function Landing() {
         <section aria-label="Supported sources" className="border-b border-border bg-surface">
           <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-center gap-x-10 gap-y-3 px-5 py-6 text-sm text-muted">
             <span className="text-xs font-semibold uppercase tracking-wider">Works with</span>
-            {[[FileText, "PDF"], [FileText, "Word (DOCX)"], [FileText, "Plain text"], [Mail, "Gmail"], [Mail, "Outlook"], [Mail, "Any IMAP"]].map(([Icon, label]) => {
+            {[[FileText, "PDF"], [FileText, "Word (DOCX)"], [FileText, "Excel / CSV"], [Mail, "Gmail"], [Mail, "Outlook"], [Mail, "Any IMAP"]].map(([Icon, label]) => {
               const I = Icon as typeof FileText;
               return <span key={label as string} className="inline-flex items-center gap-2 font-medium text-foreground/80"><I className="h-4 w-4 text-primary" />{label as string}</span>;
             })}

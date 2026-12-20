@@ -1,7 +1,7 @@
 """Create sources table and link documents.source_id.
 
 Revision ID: 0004_create_sources_table
-Revises: 0003_create_conversations_messages
+Revises: 0003_conversations_messages
 Create Date: 2026-12-20
 """
 
@@ -11,7 +11,7 @@ from alembic import op
 import sqlalchemy as sa
 
 revision = "0004_create_sources_table"
-down_revision = "0003_create_conversations_messages"
+down_revision = "0003_conversations_messages"
 branch_labels = None
 depends_on = None
 

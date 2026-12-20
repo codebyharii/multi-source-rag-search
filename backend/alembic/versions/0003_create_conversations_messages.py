@@ -1,6 +1,6 @@
 """Create conversations and messages tables.
 
-Revision ID: 0003_create_conversations_messages
+Revision ID: 0003_conversations_messages
 Revises: 0002_create_documents_chunks
 Create Date: 2026-12-20
 """
@@ -10,7 +10,7 @@ from __future__ import annotations
 from alembic import op
 import sqlalchemy as sa
 
-revision = "0003_create_conversations_messages"
+revision = "0003_conversations_messages"
 down_revision = "0002_create_documents_chunks"
 branch_labels = None
 depends_on = None

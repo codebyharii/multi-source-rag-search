@@ -133,6 +133,8 @@ async def stream_ask_response(
 
     try:
         async for token in client.stream(messages):
+            # Some models (e.g. gpt-oss) write citations as 【1】; normalise to [1].
+            token = token.replace("\u3010", "[").replace("\u3011", "]")
             collected_tokens.append(token)
             yield format_sse_event("token", {"text": token})
     except Exception as exc:
@@ -199,6 +201,24 @@ async def get_user_conversation(
     if conv is None:
         raise ChatError("Conversation not found", status_code=404)
     return conv
+
+
+async def delete_user_conversation(
+    conversation_id: str,
+    user_id: str,
+    db: AsyncSession,
+) -> None:
+    """Delete a conversation (and its messages via cascade), enforcing ownership."""
+    result = await db.execute(
+        select(Conversation)
+        .options(selectinload(Conversation.messages))
+        .where(Conversation.id == conversation_id, Conversation.user_id == user_id)
+    )
+    conv = result.scalar_one_or_none()
+    if conv is None:
+        raise ChatError("Conversation not found", status_code=404)
+    await db.delete(conv)
+    await db.commit()
 
 
 async def set_message_feedback(

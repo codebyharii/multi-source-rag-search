@@ -32,11 +32,15 @@ from app.workers.tasks import run_ingestion_in_process, try_enqueue_arq
 router = APIRouter(prefix="/documents", tags=["documents"])
 
 
-async def _dispatch_ingestion(document_id: str, background_tasks: BackgroundTasks) -> None:
-    """Enqueue ingestion on ARQ/Redis if available, else run in FastAPI BackgroundTasks."""
-    enqueued = await try_enqueue_arq(document_id)
-    if not enqueued:
-        background_tasks.add_task(run_ingestion_in_process, document_id)
+async def _dispatch_ingestion(
+    document_id: str,
+    background_tasks: BackgroundTasks,
+    settings: Settings,
+) -> None:
+    """Run ingestion on an ARQ worker when configured, else in FastAPI BackgroundTasks."""
+    if settings.ingestion_backend == "arq" and await try_enqueue_arq(document_id):
+        return
+    background_tasks.add_task(run_ingestion_in_process, document_id)
 
 
 @router.post(
@@ -66,7 +70,7 @@ async def upload_document(
         raise HTTPException(status_code=err.status_code, detail=err.message) from err
 
     if not is_duplicate:
-        await _dispatch_ingestion(doc.id, background_tasks)
+        await _dispatch_ingestion(doc.id, background_tasks, settings)
 
     return UploadResponse(
         document_id=doc.id,
@@ -137,6 +141,7 @@ async def reprocess_document(
     background_tasks: BackgroundTasks,
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
+    settings: Settings = Depends(get_settings),
 ) -> DocumentResponse:
     """Re-queue an existing document for parsing, chunking, and embedding."""
     try:
@@ -144,5 +149,5 @@ async def reprocess_document(
     except DocumentError as err:
         raise HTTPException(status_code=err.status_code, detail=err.message) from err
 
-    await _dispatch_ingestion(doc.id, background_tasks)
+    await _dispatch_ingestion(doc.id, background_tasks, settings)
     return DocumentResponse.model_validate(doc)

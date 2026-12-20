@@ -8,7 +8,7 @@ import { useData } from "@/lib/data-store";
 import { cn, timeAgo } from "@/lib/cn";
 
 export default function ChatLayout({ children }: { children: React.ReactNode }) {
-  const { conversations, deleteConversation } = useData();
+  const { ready, conversations, deleteConversation } = useData();
   const params = useParams<{ id?: string }>();
   const router = useRouter();
   const sorted = [...conversations].sort((a, b) => +new Date(b.updatedAt) - +new Date(a.updatedAt));
@@ -20,7 +20,8 @@ export default function ChatLayout({ children }: { children: React.ReactNode }) 
           <Link href="/chat"><Button variant="secondary" className="w-full justify-start"><MessageSquarePlus className="h-4 w-4" />New chat</Button></Link>
         </div>
         <div className="flex-1 space-y-0.5 overflow-y-auto px-2 pb-3">
-          {sorted.length === 0 && <p className="px-3 py-6 text-center text-xs text-muted">No conversations yet.</p>}
+          {!ready && <div className="space-y-2 px-1 py-2" aria-label="Loading conversations">{[0, 1, 2].map((i) => <div key={i} className="h-10 animate-pulse rounded-[8px] bg-surface-2" />)}</div>}
+          {ready && sorted.length === 0 && <p className="px-3 py-6 text-center text-xs text-muted">No conversations yet.</p>}
           {sorted.map((c) => (
             <div key={c.id} className={cn("group relative rounded-[8px]", params.id === c.id ? "bg-primary-soft" : "hover:bg-surface-2")}>
               <Link href={`/chat/${c.id}`} className="block px-3 py-2 pr-9">

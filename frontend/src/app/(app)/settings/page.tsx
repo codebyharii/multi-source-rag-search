@@ -1,17 +1,18 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Moon, Sun } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, PageHeader } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { Modal } from "@/components/ui/modal";
 import { Progress } from "@/components/ui/progress";
 import { useAuth } from "@/lib/auth";
 import { useData } from "@/lib/data-store";
 import { useTheme } from "@/lib/theme";
 import { useToast } from "@/lib/toast";
+import { BRAND } from "@/lib/brand";
 import { cn } from "@/lib/cn";
 
 function Section({ title, description, children }: { title: string; description: string; children: React.ReactNode }) {
@@ -30,10 +31,7 @@ export default function SettingsPage() {
   const toast = useToast();
   const router = useRouter();
   const [name, setName] = useState(user?.name ?? "");
-  const [email, setEmail] = useState(user?.email ?? "");
-  const [pw, setPw] = useState({ current: "", next: "" });
-  const [pwErr, setPwErr] = useState("");
-  const [confirmDelete, setConfirmDelete] = useState(false);
+  const email = user?.email ?? "";
 
   const queries = conversations.reduce((a, c) => a + c.messages.filter((m) => m.role === "user").length, 0);
   const tokens = conversations.reduce((a, c) => a + c.messages.reduce((x, m) => x + (m.tokens ?? 0), 0), 0);
@@ -43,28 +41,48 @@ export default function SettingsPage() {
       <PageHeader title="Settings" description="Manage your profile, appearance and account." />
 
       <Section title="Profile" description="Your name and sign-in email.">
-        <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); updateProfile({ name: name.trim(), email }); toast({ tone: "success", title: "Profile updated" }); }}>
+        <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); updateProfile({ name: name.trim() }); toast({ tone: "success", title: "Name updated", description: "Saved on this device." }); }}>
           <Input label="Full name" value={name} onChange={(e) => setName(e.target.value)} />
-          <Input label="Email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
-          <Button type="submit" disabled={!name.trim() || (name === user?.name && email === user?.email)}>Save changes</Button>
+          <Input label="Email" type="email" value={email} disabled readOnly hint="Your sign-in email cannot be changed yet." />
+          <Button type="submit" disabled={!name.trim() || name === user?.name}>Save changes</Button>
         </form>
       </Section>
 
-      <Section title="Password" description="Use at least 8 characters.">
-        <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); if (pw.next.length < 8) return setPwErr("New password must be at least 8 characters."); setPwErr(""); setPw({ current: "", next: "" }); toast({ tone: "success", title: "Password updated" }); }}>
-          <Input label="Current password" type="password" value={pw.current} onChange={(e) => setPw({ ...pw, current: e.target.value })} />
-          <Input label="New password" type="password" value={pw.next} onChange={(e) => setPw({ ...pw, next: e.target.value })} error={pwErr} />
-          <Button type="submit" variant="secondary" disabled={!pw.current || !pw.next}>Update password</Button>
-        </form>
+      <Section title="Password" description="Reset it by email.">
+        <p className="mb-4 text-sm text-muted">We will email you a secure link to choose a new password.</p>
+        <Link href="/forgot-password"><Button type="button" variant="secondary">Send reset link</Button></Link>
       </Section>
 
-      <Section title="Appearance" description="Dark is the default theme.">
+      <Section title="Appearance" description="Light is the default theme.">
         <div className="grid max-w-sm grid-cols-2 gap-3">
-          {([["dark", Moon, "Dark"], ["light", Sun, "Light"]] as const).map(([t, Icon, label]) => (
-            <button key={t} onClick={() => theme !== t && toggle()} aria-pressed={theme === t} className={cn("flex cursor-pointer items-center gap-2.5 rounded-[10px] border p-3 text-sm font-medium transition-colors", theme === t ? "border-primary bg-primary-soft text-primary-soft-fg" : "border-border hover:bg-surface-2")}>
-              <Icon className="h-4 w-4" />{label}
-            </button>
-          ))}
+          {([["dark", Moon, "Dark"], ["light", Sun, "Light"]] as const).map(([t, Icon, label]) => {
+            const isComingSoon = t === "dark";
+            return (
+              <button
+                key={t}
+                type="button"
+                disabled={isComingSoon}
+                onClick={() => !isComingSoon && theme !== t && toggle()}
+                aria-pressed={theme === t}
+                className={cn(
+                  "relative flex items-center gap-2.5 rounded-[10px] border p-3 text-sm font-medium transition-colors",
+                  isComingSoon
+                    ? "cursor-not-allowed border-border bg-surface-2/60 text-muted opacity-75"
+                    : theme === t
+                      ? "cursor-pointer border-primary bg-primary-soft text-primary-soft-fg"
+                      : "cursor-pointer border-border hover:bg-surface-2",
+                )}
+              >
+                {isComingSoon && (
+                  <span className="absolute -top-2 right-2 rounded-full border border-border bg-surface px-1.5 py-0.5 text-[10px] font-semibold text-muted">
+                    Coming soon
+                  </span>
+                )}
+                <Icon className="h-4 w-4" />
+                {label}
+              </button>
+            );
+          })}
         </div>
       </Section>
 
@@ -77,19 +95,13 @@ export default function SettingsPage() {
       </Section>
 
       <Card className="grid gap-6 border-danger/30 p-6 md:grid-cols-[1fr_2fr]">
-        <div><h2 className="text-base font-bold text-danger">Danger zone</h2><p className="mt-1 text-sm text-muted">Irreversible actions.</p></div>
+        <div><h2 className="text-base font-bold text-danger">Danger zone</h2><p className="mt-1 text-sm text-muted">Account deletion is not self-serve yet. Email {BRAND.privacyEmail} and we will erase your data.</p></div>
         <div className="flex flex-wrap gap-3">
-          <Button variant="secondary" onClick={() => { logout(); router.push("/login"); }}>Sign out</Button>
-          <Button variant="danger" onClick={() => setConfirmDelete(true)}>Delete account</Button>
+          <Button variant="secondary" onClick={async () => { await logout(); router.push("/login"); }}>Sign out</Button>
+          <Button variant="danger" disabled title="Self-serve deletion is not available yet">Delete account</Button>
         </div>
       </Card>
 
-      <Modal open={confirmDelete} onClose={() => setConfirmDelete(false)} title="Delete your account?" description="All documents, conversations, connected mailboxes and vectors are permanently deleted.">
-        <div className="flex justify-end gap-2">
-          <Button variant="secondary" onClick={() => setConfirmDelete(false)}>Cancel</Button>
-          <Button variant="danger" onClick={() => { localStorage.removeItem("rag-data-v1"); logout(); router.push("/register"); }}>Delete everything</Button>
-        </div>
-      </Modal>
     </div>
   );
 }

@@ -45,3 +45,16 @@ class AuthTokenResponse(BaseModel):
     token_type: str = "bearer"
     expires_in: int
     user: UserResponse
+
+
+class ForgotPasswordRequest(BaseModel):
+    """Request body for POST /api/v1/auth/forgot-password."""
+
+    email: EmailStr
+
+
+class ResetPasswordRequest(BaseModel):
+    """Request body for POST /api/v1/auth/reset-password."""
+
+    token: str = Field(min_length=10)
+    new_password: str = Field(min_length=8, max_length=128)

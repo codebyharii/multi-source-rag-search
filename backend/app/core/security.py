@@ -57,6 +57,31 @@ def decode_access_token(token: str, settings: Settings) -> dict[str, Any]:
     return payload
 
 
+def create_password_reset_token(user_id: str, settings: Settings) -> str:
+    """Create a 30-minute signed JWT for password reset links."""
+    now = datetime.now(timezone.utc)
+    expire = now + timedelta(minutes=30)
+    payload: dict[str, Any] = {
+        "sub": user_id,
+        "type": "password_reset",
+        "iat": now,
+        "exp": expire,
+    }
+    return jwt.encode(payload, settings.jwt_secret, algorithm=settings.jwt_algorithm)
+
+
+def decode_password_reset_token(token: str, settings: Settings) -> str:
+    """Validate a password-reset JWT and return the user_id."""
+    payload = jwt.decode(
+        token,
+        settings.jwt_secret,
+        algorithms=[settings.jwt_algorithm],
+    )
+    if payload.get("type") != "password_reset" or not payload.get("sub"):
+        raise jwt.InvalidTokenError("Invalid password reset token")
+    return str(payload["sub"])
+
+
 def generate_refresh_token() -> str:
     """Generate a cryptographically random opaque refresh token."""
     return secrets.token_urlsafe(48)

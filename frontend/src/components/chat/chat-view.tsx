@@ -21,7 +21,7 @@ const SUGGESTIONS = [
 
 export function ChatView({ conversationId }: { conversationId: string | null }) {
   const router = useRouter();
-  const { ready, conversations, createConversation, sendMessage, stopGeneration, setFeedback, isGenerating } = useData();
+  const { ready, conversations, createConversation, loadConversation, sendMessage, stopGeneration, setFeedback, isGenerating } = useData();
   const [filters, setFilters] = useState<Filters>(defaultFilters);
   const [citation, setCitation] = useState<Citation | null>(null);
   const bottom = useRef<HTMLDivElement>(null);
@@ -29,6 +29,11 @@ export function ChatView({ conversationId }: { conversationId: string | null }) 
   const conv = conversationId ? conversations.find((c) => c.id === conversationId) : null;
   const generating = conversationId ? isGenerating(conversationId) : false;
   const lastContent = conv?.messages.at(-1)?.content;
+  const loadingHistory = !!conv?.serverId && !conv.loaded;
+
+  useEffect(() => {
+    if (conversationId) void loadConversation(conversationId);
+  }, [conversationId, conv?.serverId, loadConversation]);
 
   useEffect(() => {
     bottom.current?.scrollIntoView({ behavior: "smooth", block: "end" });
@@ -60,7 +65,9 @@ export function ChatView({ conversationId }: { conversationId: string | null }) 
     <div className="relative flex h-full min-w-0">
       <div className="flex min-w-0 flex-1 flex-col">
         <div className="flex-1 overflow-y-auto">
-          {empty ? (
+          {loadingHistory ? (
+            <div className="flex h-full items-center justify-center"><div className="h-7 w-7 animate-spin rounded-full border-2 border-border border-t-primary" aria-label="Loading conversation" /></div>
+          ) : empty ? (
             <div className="mx-auto flex h-full max-w-2xl flex-col items-center justify-center px-4 py-10 text-center">
               <div className="mb-5 flex h-14 w-14 items-center justify-center rounded-2xl bg-primary-soft text-primary-soft-fg"><Sparkles className="h-6 w-6" /></div>
               <h1 className="text-3xl font-extrabold">What do you want to know?</h1>
@@ -75,7 +82,7 @@ export function ChatView({ conversationId }: { conversationId: string | null }) 
             </div>
           ) : (
             <div className="mx-auto max-w-3xl space-y-6 px-4 py-6">
-              {conv.messages.map((m) => (
+              {conv?.messages.map((m) => (
                 <MessageBubble key={m.id} message={m} onCite={setCitation} onFeedback={(v) => setFeedback(conv.id, m.id, v)} />
               ))}
               <div ref={bottom} />

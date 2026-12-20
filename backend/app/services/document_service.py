@@ -45,7 +45,7 @@ async def create_document_from_upload(
     ext = Path(clean_name).suffix.lower()
     if ext not in ALLOWED_EXTENSIONS:
         raise DocumentError(
-            f"Unsupported file type '{ext}'. Allowed: .pdf, .docx, .txt",
+            f"Unsupported file type '{ext}'. Allowed: .pdf, .docx, .txt, .csv, .xlsx",
             status_code=400,
         )
 

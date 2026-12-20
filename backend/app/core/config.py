@@ -11,7 +11,7 @@ class Settings(BaseSettings):
     """Centralized configuration for the Multi-Source RAG backend."""
 
     model_config = SettingsConfigDict(
-        env_file=".env",
+        env_file=(".env", "../.env"),
         env_file_encoding="utf-8",
         extra="ignore",
     )
@@ -36,9 +36,22 @@ class Settings(BaseSettings):
     refresh_token_expire_days: int = 7
     cookie_secure: bool = False  # Set True in production over HTTPS
 
+    # Google OAuth 2.0
+    google_client_id: str = ""
+    google_client_secret: str = ""
+    google_redirect_uri: str = "http://localhost:8000/api/v1/auth/google/callback"
+    frontend_url: str = "http://localhost:3000"
+
+    # Resend (Transactional Email)
+    resend_api_key: str = ""
+    resend_from_email: str = "onboarding@resend.dev"
+
     # Ingestion & Storage
     upload_dir: str = "./uploads"
     max_upload_bytes: int = 25 * 1024 * 1024  # 25 MB
+    # inprocess: ingest inside the API process (dev, single node).
+    # arq: enqueue on Redis for a separate `arq` worker (needs a shared vector store).
+    ingestion_backend: str = "inprocess"
     chunk_size_chars: int = 2000  # ~500-800 tokens depending on text
     chunk_overlap_chars: int = 250
     embedding_model: str = "all-MiniLM-L6-v2"
@@ -49,10 +62,16 @@ class Settings(BaseSettings):
     chroma_port: int = 8001
     chroma_persist_dir: str = "./chroma_db"
 
-    # LLM Provider (anthropic | ollama)
-    llm_provider: str = "ollama"
+    # LLM Provider (auto | anthropic | groq | gemini | openrouter | ollama)
+    llm_provider: str = "auto"
     anthropic_api_key: str = ""
     anthropic_model: str = "claude-3-5-sonnet-latest"
+    groq_api_key: str = ""
+    groq_model: str = "openai/gpt-oss-120b"
+    gemini_api_key: str = ""
+    gemini_model: str = "gemini-2.5-flash"
+    openrouter_api_key: str = ""
+    openrouter_model: str = "meta-llama/llama-3.3-70b-instruct:free"
     ollama_base_url: str = "http://localhost:11434"
     ollama_model: str = "gemma4:e4b"
     retrieval_top_k: int = 5

@@ -2,7 +2,12 @@
 
 from __future__ import annotations
 
-from fastapi import APIRouter, Cookie, Depends, HTTPException, Response, status
+import secrets
+from urllib.parse import urlencode
+
+from fastapi import APIRouter, Cookie, Depends, HTTPException, Query, Response, status
+from fastapi.responses import RedirectResponse
+import httpx
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import Settings, get_settings
@@ -11,15 +16,20 @@ from app.db import get_db
 from app.models.user import User
 from app.schemas.auth import (
     AuthTokenResponse,
+    ForgotPasswordRequest,
     LoginRequest,
     RefreshRequest,
     RegisterRequest,
+    ResetPasswordRequest,
     UserResponse,
 )
 from app.services.auth_service import (
     AuthError,
+    login_or_register_oauth_user,
     login_user,
     register_user,
+    request_password_reset,
+    reset_user_password,
     revoke_refresh_token,
     rotate_refresh_token,
 )
@@ -160,3 +170,133 @@ async def logout(
 async def me(current_user: User = Depends(get_current_user)) -> UserResponse:
     """Return the authenticated user's profile."""
     return UserResponse.model_validate(current_user)
+
+
+OAUTH_STATE_COOKIE = "oauth_state"
+
+
+async def exchange_google_code_for_email(code: str, settings: Settings) -> str:
+    """Exchange a Google OAuth authorization code for the user's verified email."""
+    async with httpx.AsyncClient(timeout=15.0) as client:
+        token_res = await client.post(
+            "https://oauth2.googleapis.com/token",
+            data={
+                "code": code,
+                "client_id": settings.google_client_id,
+                "client_secret": settings.google_client_secret,
+                "redirect_uri": settings.google_redirect_uri,
+                "grant_type": "authorization_code",
+            },
+        )
+        token_res.raise_for_status()
+        access_token = token_res.json().get("access_token")
+
+        userinfo_res = await client.get(
+            "https://www.googleapis.com/oauth2/v2/userinfo",
+            headers={"Authorization": f"Bearer {access_token}"},
+        )
+        userinfo_res.raise_for_status()
+        email = userinfo_res.json().get("email")
+        if not email:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Google account did not return an email address",
+            )
+        return str(email)
+
+
+@router.get("/google")
+async def google_login(settings: Settings = Depends(get_settings)) -> RedirectResponse:
+    """Redirect the browser to Google's OAuth 2.0 consent screen."""
+    if not settings.google_client_id or not settings.google_client_secret:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Google OAuth is not configured",
+        )
+
+    state = secrets.token_urlsafe(24)
+    params = urlencode(
+        {
+            "client_id": settings.google_client_id,
+            "redirect_uri": settings.google_redirect_uri,
+            "response_type": "code",
+            "scope": "openid email profile",
+            "state": state,
+            "access_type": "offline",
+            "prompt": "consent",
+        }
+    )
+    redirect = RedirectResponse(
+        url=f"https://accounts.google.com/o/oauth2/v2/auth?{params}",
+        status_code=status.HTTP_302_FOUND,
+    )
+    redirect.set_cookie(
+        key=OAUTH_STATE_COOKIE,
+        value=state,
+        httponly=True,
+        secure=settings.cookie_secure,
+        samesite="lax",
+        max_age=300,
+        path="/api/v1/auth",
+    )
+    return redirect
+
+
+@router.get("/google/callback")
+async def google_callback(
+    code: str = Query(...),
+    state: str = Query(...),
+    state_cookie: str | None = Cookie(default=None, alias=OAUTH_STATE_COOKIE),
+    db: AsyncSession = Depends(get_db),
+    settings: Settings = Depends(get_settings),
+) -> RedirectResponse:
+    """Handle Google OAuth callback, issue tokens, and redirect to frontend /chat."""
+    if not state_cookie or not secrets.compare_digest(state, state_cookie):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid OAuth state",
+        )
+
+    email = await exchange_google_code_for_email(code, settings)
+    _user, _access, raw_refresh = await login_or_register_oauth_user(email, db, settings)
+
+    redirect = RedirectResponse(
+        url=f"{settings.frontend_url.rstrip('/')}/chat",
+        status_code=status.HTTP_302_FOUND,
+    )
+    redirect.delete_cookie(key=OAUTH_STATE_COOKIE, path="/api/v1/auth")
+    _set_refresh_cookie(redirect, raw_refresh, settings)
+    return redirect
+
+
+@router.post("/forgot-password", status_code=status.HTTP_200_OK)
+async def forgot_password(
+    payload: ForgotPasswordRequest,
+    db: AsyncSession = Depends(get_db),
+    settings: Settings = Depends(get_settings),
+) -> dict[str, str]:
+    """Send a password reset link via Resend if the email is registered."""
+    await request_password_reset(payload.email, db, settings)
+    return {
+        "status": "ok",
+        "message": "If an account exists, a password reset link has been sent.",
+    }
+
+
+@router.post("/reset-password", status_code=status.HTTP_200_OK)
+async def reset_password(
+    payload: ResetPasswordRequest,
+    db: AsyncSession = Depends(get_db),
+    settings: Settings = Depends(get_settings),
+) -> dict[str, str]:
+    """Reset a user's password using a valid reset token."""
+    try:
+        await reset_user_password(
+            token=payload.token,
+            new_password=payload.new_password,
+            db=db,
+            settings=settings,
+        )
+    except AuthError as err:
+        raise HTTPException(status_code=err.status_code, detail=err.message) from err
+    return {"status": "password_reset"}

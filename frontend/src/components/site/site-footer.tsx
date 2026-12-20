@@ -32,9 +32,6 @@ export function SiteFooter() {
             <Logo />
             <p className="mt-4 max-w-xs text-sm leading-relaxed text-muted">{BRAND.tagline} Built for teams that need answers they can verify.</p>
             <a href={`mailto:${BRAND.contactEmail}`} className="mt-4 inline-block text-sm font-medium text-primary hover:underline">{BRAND.contactEmail}</a>
-            <div className="mt-5 inline-flex items-center gap-2 rounded-full border border-border bg-background px-3 py-1.5 text-xs text-muted">
-              <span className="h-2 w-2 rounded-full bg-success" />All systems operational
-            </div>
           </div>
           {COLUMNS.map((c) => (
             <nav key={c.title} aria-label={c.title}>

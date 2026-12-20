@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 from pathlib import Path
 
 from sqlalchemy import delete, select
@@ -59,7 +60,7 @@ async def run_ingestion_pipeline(
 
         # Clear prior chunks/vectors if this is a reprocess run
         await db.execute(delete(Chunk).where(Chunk.document_id == doc.id))
-        store.delete_by_document(user_id=doc.user_id, document_id=doc.id)
+        await asyncio.to_thread(store.delete_by_document, user_id=doc.user_id, document_id=doc.id)
 
         vector_records: list[VectorRecord] = []
         for item in text_chunks:
@@ -89,7 +90,8 @@ async def run_ingestion_pipeline(
                 VectorRecord(vector_id=vector_id, text=item.text, metadata=metadata)
             )
 
-        store.upsert_chunks(vector_records)
+        # Embedding is CPU-bound (and downloads the model on first use): keep the event loop free.
+        await asyncio.to_thread(store.upsert_chunks, vector_records)
 
         doc.page_count = len(pages)
         doc.chunk_count = len(text_chunks)

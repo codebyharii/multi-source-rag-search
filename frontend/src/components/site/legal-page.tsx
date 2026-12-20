@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { SiteHeader } from "./site-header";
 import { SiteFooter } from "./site-footer";
+import { LegalToc } from "./legal-toc";
 import { BRAND } from "@/lib/brand";
 
 export interface LegalSection { id: string; title: string; body: React.ReactNode }
@@ -27,11 +28,7 @@ export function LegalPage({ title, intro, sections, current }: { title: string; 
           <aside className="lg:sticky lg:top-24 lg:self-start">
             <nav aria-label="On this page">
               <p className="text-xs font-semibold uppercase tracking-wider text-muted">On this page</p>
-              <ul className="mt-3 space-y-1 border-l border-border">
-                {sections.map((s) => (
-                  <li key={s.id}><a href={`#${s.id}`} className="-ml-px block border-l border-transparent py-1 pl-4 text-sm text-muted transition-colors hover:border-primary hover:text-foreground">{s.title}</a></li>
-                ))}
-              </ul>
+              <LegalToc items={sections.map((x) => ({ id: x.id, title: x.title }))} />
             </nav>
             <nav aria-label="Other policies" className="mt-8">
               <p className="text-xs font-semibold uppercase tracking-wider text-muted">Policies</p>

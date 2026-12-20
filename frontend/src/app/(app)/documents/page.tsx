@@ -43,7 +43,7 @@ export default function DocumentsPage() {
 
   return (
     <div className="mx-auto max-w-5xl p-4 sm:p-6 lg:p-8">
-      <PageHeader title="Documents" description="Upload PDF, DOCX or TXT files. Each file is parsed, split into chunks, embedded and made searchable." />
+      <PageHeader title="Documents" description="Upload PDF, DOCX, TXT, CSV or XLSX files. Each file is parsed, split into chunks, embedded and made searchable." />
 
       <div
         onDragOver={(e) => { e.preventDefault(); setDrag(true); }}

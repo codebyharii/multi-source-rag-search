@@ -10,6 +10,8 @@ export interface User {
 
 export interface DocumentItem {
   id: string;
+  /** Backend id once the upload request has been accepted. */
+  serverId?: string;
   filename: string;
   sizeKb: number;
   status: DocStatus;
@@ -47,6 +49,10 @@ export interface Message {
 
 export interface Conversation {
   id: string;
+  /** Backend conversation id (equals `id` for conversations loaded from the server). */
+  serverId?: string;
+  /** False until the messages of a server conversation have been fetched. */
+  loaded?: boolean;
   title: string;
   updatedAt: string;
   messages: Message[];

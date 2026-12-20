@@ -6,7 +6,7 @@ export const BRAND = {
   name: "Recall",
   tagline: "Ask anything across your files and email, with sources.",
   legalName: "Recall Labs",
-  contactEmail: "hello@recall.app",
-  privacyEmail: "privacy@recall.app",
+  contactEmail: "hariom.info07@gmail.com",
+  privacyEmail: "hariom.info07@gmail.com",
   lastUpdated: "December 20, 2026",
 };

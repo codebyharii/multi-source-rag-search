@@ -25,6 +25,7 @@ export default function RegisterPage() {
   const [form, setForm] = useState({ name: "", email: "", password: "", confirm: "" });
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(false);
+  const [agree, setAgree] = useState(false);
   const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement>) => setForm((f) => ({ ...f, [k]: e.target.value }));
   const s = strength(form.password);
 
@@ -35,6 +36,7 @@ export default function RegisterPage() {
     if (!/^\S+@\S+\.\S+$/.test(form.email)) errs.email = "Enter a valid email address.";
     if (form.password.length < 8) errs.password = "Use at least 8 characters.";
     if (form.confirm !== form.password) errs.confirm = "Passwords do not match.";
+    if (!agree) errs.agree = "Please accept the Terms and Privacy Policy to continue.";
     setErrors(errs);
     if (Object.keys(errs).length) return;
     setLoading(true);
@@ -48,7 +50,7 @@ export default function RegisterPage() {
   }
 
   return (
-    <AuthLayout title="Create your account" subtitle="Start searching your own knowledge in minutes." footer={<>Already have an account? <Link href="/login" className="font-medium text-primary hover:underline">Sign in</Link></>}>
+    <AuthLayout title="Create your account" subtitle="Start searching your own knowledge in minutes." legal={false} footer={<>Already have an account? <Link href="/login" className="font-medium text-primary hover:underline">Sign in</Link></>}>
       <form onSubmit={submit} className="space-y-4" noValidate>
         {errors.form && <div role="alert" className="rounded-[8px] border border-danger/30 bg-danger/10 px-3 py-2 text-sm text-danger">{errors.form}</div>}
         <Input label="Full name" autoComplete="name" value={form.name} onChange={set("name")} error={errors.name} icon={<User className="h-4 w-4" />} />
@@ -65,7 +67,14 @@ export default function RegisterPage() {
           )}
         </div>
         <Input label="Confirm password" type="password" autoComplete="new-password" value={form.confirm} onChange={set("confirm")} error={errors.confirm} icon={<Lock className="h-4 w-4" />} />
-        <Button type="submit" className="w-full" loading={loading}>Create account</Button>
+        <div>
+          <label className="flex cursor-pointer items-start gap-2.5 text-sm text-muted">
+            <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} className="mt-0.5 h-4 w-4 shrink-0 cursor-pointer rounded border-border accent-[var(--primary)]" />
+            <span>I agree to the <Link href="/terms" className="text-primary hover:underline">Terms of Service</Link> and <Link href="/privacy" className="text-primary hover:underline">Privacy Policy</Link>.</span>
+          </label>
+          {errors.agree && <p role="alert" className="mt-1.5 text-xs text-danger">{errors.agree}</p>}
+        </div>
+        <Button type="submit" size="lg" className="w-full" loading={loading}>Create account</Button>
       </form>
     </AuthLayout>
   );

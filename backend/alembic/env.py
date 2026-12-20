@@ -16,7 +16,8 @@ import app.models  # noqa: F401  # Register all ORM models on Base.metadata
 
 config = context.config
 settings = get_settings()
-config.set_main_option("sqlalchemy.url", settings.database_url)
+# configparser treats "%" as interpolation, so escape it (URL-encoded passwords contain %40 etc.)
+config.set_main_option("sqlalchemy.url", settings.database_url.replace("%", "%%"))
 
 if config.config_file_name is not None:
     fileConfig(config.config_file_name)
