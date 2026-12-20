@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight, Check, ChevronDown, FileText, Filter, GitMerge, KeyRound, Layers, Lock, Mail, Quote, ShieldCheck, Zap } from "lucide-react";
+import { ArrowRight, Check, ChevronDown, Cpu, FileText, Filter, GitMerge, KeyRound, Layers, Lock, Mail, Quote, ShieldCheck, Zap } from "lucide-react";
 import { SiteHeader } from "@/components/site/site-header";
 import { SiteFooter } from "@/components/site/site-footer";
 import { ProductMockup } from "@/components/site/product-mockup";
@@ -10,8 +10,9 @@ const FEATURES = [
   { icon: GitMerge, title: "Hybrid search", text: "Keyword and semantic retrieval fused with reciprocal rank fusion, so exact IDs and loosely worded questions both land." },
   { icon: Layers, title: "Reranking", text: "A cross-encoder re-scores the top candidates and pushes the best passage to the front before the model writes a word." },
   { icon: Mail, title: "Files and email together", text: "Index PDF, DOCX, TXT, CSV and Excel files alongside an IMAP inbox, then ask a single question across all of it." },
-  { icon: Filter, title: "Precise filters", text: "Narrow by source type, date range, sender or one specific document when you already know where to look." },
-  { icon: Zap, title: "Streaming responses", text: "Tokens appear as they are generated, with a stop button and source cards the moment retrieval finishes." },
+  { icon: Filter, title: "Multi-document filters", text: "Narrow by source type, date range, or select multiple specific documents when you want answers only from those files." },
+  { icon: Cpu, title: "Connect local models (Ollama)", text: "Switch between Cloud AI and your own local Ollama model right from the chat bar—run Llama, Gemma, or Qwen locally with zero API cost." },
+  { icon: Zap, title: "Streaming & smart suggestions", text: "Tokens stream live with source cards, plus dynamic follow-up question suggestions grounded in your selected documents." },
 ];
 
 const STEPS = [
@@ -45,7 +46,7 @@ export default function Landing() {
           <div className="relative mx-auto max-w-6xl px-5 pb-20 pt-16 text-center sm:pt-24">
             <Link href="/#features" className="group inline-flex items-center gap-2 rounded-full border border-border bg-surface px-3 py-1.5 text-xs font-medium text-muted transition-colors hover:text-foreground">
               <span className="rounded-full bg-primary px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-white">New</span>
-              Email connector with sender and date filters
+              Connect with local models (Ollama) &amp; multi-doc search
               <ArrowRight className="h-3 w-3 transition-transform group-hover:translate-x-0.5" />
             </Link>
             <h1 className="mx-auto mt-7 max-w-4xl text-[2.6rem] font-extrabold leading-[1.08] sm:text-6xl">
@@ -59,7 +60,7 @@ export default function Landing() {
               <Link href="/login" className="inline-flex h-12 w-full items-center justify-center rounded-[10px] border border-border bg-surface px-7 text-sm font-semibold transition-colors hover:bg-surface-2 sm:w-auto">Sign in</Link>
             </div>
             <ul className="mt-6 flex flex-wrap justify-center gap-x-6 gap-y-2 text-xs text-muted">
-              {["No credit card", "Setup in under 2 minutes", "Delete your data anytime"].map((t) => <li key={t} className="inline-flex items-center gap-1.5"><Check className="h-3.5 w-3.5 text-success" />{t}</li>)}
+              {["No credit card", "Connect local models (Ollama)", "Setup in under 2 minutes", "Delete your data anytime"].map((t) => <li key={t} className="inline-flex items-center gap-1.5"><Check className="h-3.5 w-3.5 text-success" />{t}</li>)}
             </ul>
 
             <div className="mx-auto mt-14 max-w-5xl"><ProductMockup /></div>
