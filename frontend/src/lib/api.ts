@@ -162,6 +162,18 @@ export async function completeLocalAsk(body: {
   });
 }
 
+export async function fetchQuestionSuggestions(body: {
+  document_ids?: string[];
+  last_question?: string;
+  last_answer?: string;
+}): Promise<string[]> {
+  const res = await api<{ suggestions: string[] }>("/ask/suggestions", {
+    method: "POST",
+    json: body,
+  });
+  return res.suggestions ?? [];
+}
+
 export async function streamAsk(
   body: { question: string; conversation_id?: string; filters?: AskFiltersPayload },
   handlers: AskHandlers,

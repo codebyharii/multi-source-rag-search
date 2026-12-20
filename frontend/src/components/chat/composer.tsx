@@ -1,6 +1,6 @@
 "use client";
 
-import { AlertCircle, ArrowUp, CheckCircle2, FileText, Loader2, Paperclip, Square, X } from "lucide-react";
+import { AlertCircle, ArrowUp, CheckCircle2, FileText, Loader2, Paperclip, Sparkles, Square, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { FilterBar } from "./filter-bar";
 import { ALLOWED_EXT, MAX_SIZE_MB, useData } from "@/lib/data-store";
@@ -8,7 +8,7 @@ import { useToast } from "@/lib/toast";
 import { cn } from "@/lib/cn";
 import type { Filters, MessageAttachment } from "@/lib/types";
 
-export function Composer({ generating, filters, onFilters, onSend, onStop }: { generating: boolean; filters: Filters; onFilters: (f: Filters) => void; onSend: (text: string, attachments?: MessageAttachment[]) => void; onStop: () => void }) {
+export function Composer({ generating, filters, suggestions = [], onFilters, onSend, onStop }: { generating: boolean; filters: Filters; suggestions?: string[]; onFilters: (f: Filters) => void; onSend: (text: string, attachments?: MessageAttachment[]) => void; onStop: () => void }) {
   const { documents, uploadFiles } = useData();
   const toast = useToast();
   const [text, setText] = useState("");
@@ -38,16 +38,20 @@ export function Composer({ generating, filters, onFilters, onSend, onStop }: { g
     if (rejected.length) toast({ tone: "error", title: "Some files were skipped", description: rejected.join(" · ") });
   };
 
-  const submit = () => {
-    const t = text.trim();
-    if (!t || generating || uploading) return;
+  const buildAttachments = () => {
     const byId = new Map<string, MessageAttachment>();
     for (const d of chips) byId.set(d.id, { id: d.id, filename: d.filename });
     for (const d of scopedDocs) {
       if (!byId.has(d.id)) byId.set(d.id, { id: d.id, filename: d.filename });
     }
     const attachments = Array.from(byId.values());
-    onSend(t, attachments.length ? attachments : undefined);
+    return attachments.length ? attachments : undefined;
+  };
+
+  const submit = () => {
+    const t = text.trim();
+    if (!t || generating || uploading) return;
+    onSend(t, buildAttachments());
     setText("");
     setAttached([]);
   };
@@ -55,6 +59,24 @@ export function Composer({ generating, filters, onFilters, onSend, onStop }: { g
   return (
     <div className="border-t border-border bg-background px-4 pb-4 pt-3">
       <div className="mx-auto max-w-3xl space-y-2.5">
+        {!generating && suggestions.length > 0 && (
+          <div className="flex flex-wrap items-center gap-1.5" aria-label="Suggested questions">
+            <span className="inline-flex items-center gap-1 text-[11px] font-medium text-muted">
+              <Sparkles className="h-3 w-3 text-primary" />
+              Suggested:
+            </span>
+            {suggestions.map((q) => (
+              <button
+                key={q}
+                type="button"
+                onClick={() => onSend(q, buildAttachments())}
+                className="cursor-pointer rounded-full border border-border bg-surface px-2.5 py-1 text-xs text-foreground transition-colors hover:border-primary/50 hover:bg-primary-soft/60"
+              >
+                {q}
+              </button>
+            ))}
+          </div>
+        )}
         <FilterBar filters={filters} onChange={onFilters} />
 
         <div

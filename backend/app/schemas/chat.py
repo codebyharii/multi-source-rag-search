@@ -101,3 +101,17 @@ class CompleteLocalAskRequest(BaseModel):
     citations: list[dict[str, Any]] = Field(default_factory=list)
     latency_ms: int = 0
     output_tokens: int = 1
+
+
+class SuggestionsRequest(BaseModel):
+    """Request payload for generating document-grounded question suggestions."""
+
+    document_ids: Optional[list[str]] = None
+    last_question: Optional[str] = None
+    last_answer: Optional[str] = None
+
+
+class SuggestionsResponse(BaseModel):
+    """Suggested questions grounded in the user's actual documents."""
+
+    suggestions: list[str]

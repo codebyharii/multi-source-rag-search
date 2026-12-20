@@ -19,11 +19,14 @@ from app.schemas.chat import (
     FeedbackRequest,
     MessageResponse,
     RetrieveResponse,
+    SuggestionsRequest,
+    SuggestionsResponse,
 )
 from app.services.chat_service import (
     ChatError,
     complete_local_llm_ask,
     delete_user_conversation,
+    generate_question_suggestions,
     get_user_conversation,
     list_user_conversations,
     retrieve_for_local_llm,
@@ -98,6 +101,25 @@ async def complete_local_ask(
         )
     except ChatError as err:
         raise HTTPException(status_code=err.status_code, detail=err.message) from err
+
+
+@router.post("/ask/suggestions", response_model=SuggestionsResponse)
+async def suggest_questions(
+    payload: SuggestionsRequest,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+    settings: Settings = Depends(get_settings),
+) -> SuggestionsResponse:
+    """Return 3 relevant question suggestions grounded in the user's documents."""
+    items = await generate_question_suggestions(
+        user_id=current_user.id,
+        document_ids=payload.document_ids,
+        last_question=payload.last_question,
+        last_answer=payload.last_answer,
+        db=db,
+        settings=settings,
+    )
+    return SuggestionsResponse(suggestions=items)
 
 
 @router.get("/conversations", response_model=list[ConversationSummary])

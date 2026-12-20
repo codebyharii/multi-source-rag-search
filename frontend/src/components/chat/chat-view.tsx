@@ -9,6 +9,7 @@ import { defaultFilters } from "./filter-bar";
 import { MessageBubble } from "./message";
 import { SourcePanel } from "./source-panel";
 import { Button } from "@/components/ui/button";
+import { fetchQuestionSuggestions } from "@/lib/api";
 import { useData } from "@/lib/data-store";
 import type { Citation, Filters, MessageAttachment } from "@/lib/types";
 
@@ -24,6 +25,7 @@ export function ChatView({ conversationId }: { conversationId: string | null }) 
   const { ready, documents, conversations, createConversation, loadConversation, sendMessage, stopGeneration, setFeedback, isGenerating } = useData();
   const [filters, setFilters] = useState<Filters>(defaultFilters);
   const [citation, setCitation] = useState<Citation | null>(null);
+  const [suggestions, setSuggestions] = useState<string[]>([]);
   const bottom = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -39,6 +41,34 @@ export function ChatView({ conversationId }: { conversationId: string | null }) 
   const generating = conversationId ? isGenerating(conversationId) : false;
   const lastContent = conv?.messages.at(-1)?.content;
   const loadingHistory = !!conv?.serverId && !conv.loaded;
+  const readyDocIds = documents.filter((d) => d.status === "ready").map((d) => d.serverId ?? d.id);
+  const readyKey = readyDocIds.join(",");
+  const scopedKey = filters.docIds.join(",");
+  const lastAssistant = [...(conv?.messages ?? [])].reverse().find((m) => m.role === "assistant" && !m.streaming && m.content);
+  const lastUser = [...(conv?.messages ?? [])].reverse().find((m) => m.role === "user");
+
+  useEffect(() => {
+    if (!readyDocIds.length || generating) return;
+    let cancelled = false;
+    const serverDocIds = filters.docIds.length
+      ? filters.docIds.map((id) => documents.find((d) => d.id === id)?.serverId ?? id)
+      : undefined;
+    fetchQuestionSuggestions({
+      document_ids: serverDocIds,
+      last_question: lastUser?.content,
+      last_answer: lastAssistant?.content,
+    })
+      .then((items) => {
+        if (!cancelled) setSuggestions(items);
+      })
+      .catch(() => {
+        if (!cancelled) setSuggestions([]);
+      });
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [readyKey, scopedKey, lastAssistant?.id, generating]);
 
   useEffect(() => {
     if (conversationId) void loadConversation(conversationId);
@@ -98,7 +128,7 @@ export function ChatView({ conversationId }: { conversationId: string | null }) 
             </div>
           )}
         </div>
-        <Composer generating={generating} filters={filters} onFilters={setFilters} onSend={send} onStop={() => conversationId && stopGeneration(conversationId)} />
+        <Composer generating={generating} filters={filters} suggestions={suggestions} onFilters={setFilters} onSend={send} onStop={() => conversationId && stopGeneration(conversationId)} />
       </div>
       {citation && <SourcePanel citation={citation} onClose={() => setCitation(null)} />}
     </div>

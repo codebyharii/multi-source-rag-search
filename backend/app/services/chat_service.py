@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import re
 import time
 from collections.abc import AsyncIterator
@@ -16,6 +17,7 @@ from app.llm.citations import build_citation_payloads, strip_invalid_citations
 from app.llm.client import LLMClient, get_llm_client
 from app.llm.prompts import build_rag_messages
 from app.llm.streaming import format_sse_event
+from app.models.chunk import Chunk
 from app.models.conversation import Conversation
 from app.models.message import Message
 from app.retrieval.hybrid import hybrid_retrieve
@@ -409,3 +411,93 @@ async def complete_local_llm_ask(
     await db.commit()
     await db.refresh(assistant_msg)
     return {"message_id": assistant_msg.id, "conversation_id": conv.id}
+
+
+def _parse_suggestions_json(raw: str) -> list[str]:
+    """Extract up to 3 clean question strings from an LLM response."""
+    text = raw.strip()
+    match = re.search(r"\[[\s\S]*\]", text)
+    if match:
+        try:
+            parsed = json.loads(match.group(0))
+            if isinstance(parsed, list):
+                cleaned = [str(item).strip().strip('"').strip("'") for item in parsed]
+                return [q for q in cleaned if len(q) >= 6][:3]
+        except json.JSONDecodeError:
+            pass
+    lines = [
+        re.sub(r"^\s*(?:[-*]|\d+[.)])\s*", "", line).strip().strip('"').strip("'")
+        for line in text.splitlines()
+    ]
+    return [line for line in lines if line.endswith("?") and len(line) >= 6][:3]
+
+
+async def generate_question_suggestions(
+    user_id: str,
+    document_ids: list[str] | None,
+    last_question: str | None,
+    last_answer: str | None,
+    db: AsyncSession,
+    settings: Settings,
+    llm_client: LLMClient | None = None,
+) -> list[str]:
+    """Generate 3 relevant questions grounded in the user's actual document chunks."""
+    stmt = (
+        select(Chunk)
+        .where(Chunk.user_id == user_id)
+        .order_by(Chunk.created_at.desc(), Chunk.chunk_index.asc())
+        .limit(6)
+    )
+    if document_ids:
+        stmt = stmt.where(Chunk.document_id.in_(document_ids))
+
+    result = await db.execute(stmt)
+    chunks = list(result.scalars().all())
+    if not chunks:
+        return []
+
+    excerpts: list[str] = []
+    filenames: list[str] = []
+    for chunk in chunks:
+        fname = str((chunk.metadata_json or {}).get("filename", "Document"))
+        if fname not in filenames:
+            filenames.append(fname)
+        excerpts.append(f"[{fname}]: {chunk.text[:450]}")
+
+    context_block = "\n\n".join(excerpts)
+    followup_block = ""
+    if last_question and last_answer:
+        followup_block = (
+            f"\nPrevious question: {last_question[:200]}\n"
+            f"Previous answer summary: {last_answer[:300]}\n"
+            "Suggest 3 natural follow-up questions grounded in the excerpts."
+        )
+
+    messages = [
+        {
+            "role": "system",
+            "content": (
+                "Generate exactly 3 short, specific questions (max 10 words each) that can be "
+                "directly answered from the provided document excerpts. "
+                "Return ONLY a JSON array of 3 strings, no extra text."
+            ),
+        },
+        {
+            "role": "user",
+            "content": f"Document excerpts:\n{context_block}{followup_block}",
+        },
+    ]
+
+    client = llm_client or get_llm_client(settings)
+    collected: list[str] = []
+    try:
+        async for token in client.stream(messages):
+            collected.append(token)
+        parsed = _parse_suggestions_json("".join(collected))
+        if parsed:
+            return parsed
+    except Exception:
+        pass
+
+    # Deterministic fallback grounded in actual uploaded filenames (never dummy hardcoded text).
+    return [f"What are the key details in {name}?" for name in filenames[:3]]
