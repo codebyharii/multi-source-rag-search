@@ -181,8 +181,8 @@ export function FilterBar({ filters, onChange }: { filters: Filters; onChange: (
             </>
           ) : (
             <>
-              <Cloud className="h-3 w-3 shrink-0" />
-              <span>Cloud</span>
+              <Cpu className="h-3 w-3 shrink-0" />
+              <span>Connect local model</span>
             </>
           )}
           <ChevronDown className="h-3 w-3 shrink-0" />

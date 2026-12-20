@@ -80,7 +80,7 @@ export function ChatView({ conversationId }: { conversationId: string | null }) 
             <div className="mx-auto flex h-full max-w-2xl flex-col items-center justify-center px-4 py-10 text-center">
               <div className="mb-5 flex h-14 w-14 items-center justify-center rounded-2xl bg-primary-soft text-primary-soft-fg"><Sparkles className="h-6 w-6" /></div>
               <h1 className="text-3xl font-extrabold">What do you want to know?</h1>
-              <p className="mt-2 max-w-md text-sm text-muted">Ask in plain language. Answers come only from your uploaded files and connected email, with citations.</p>
+              <p className="mt-2 max-w-md text-sm text-muted">Ask in plain language using Cloud AI or connect your own local model (Ollama). Answers come only from your uploaded files and connected email, with citations.</p>
               <div className="mt-8 grid w-full gap-2.5 sm:grid-cols-2">
                 {SUGGESTIONS.map(({ icon: Icon, text }) => (
                   <button key={text} onClick={() => send(text)} className="flex cursor-pointer items-center gap-3 rounded-[10px] border border-border bg-surface p-3.5 text-left text-sm transition-all hover:-translate-y-0.5 hover:border-primary/50 hover:shadow-md">
