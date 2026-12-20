@@ -145,3 +145,16 @@ async def test_ask_sse_conversations_feedback_and_isolation(client: AsyncClient)
         headers={"Authorization": f"Bearer {token_b}"},
     )
     assert bob_get.status_code == 404
+
+
+@pytest.mark.asyncio
+async def test_greeting_returns_helpful_reply_without_docs(client: AsyncClient) -> None:
+    token = await _register(client, "greeter@example.com")
+    res = await client.post(
+        "/api/v1/ask",
+        headers={"Authorization": f"Bearer {token}"},
+        json={"question": "hii"},
+    )
+    assert res.status_code == 200
+    assert "How can I help you today?" in res.text
+    assert "event: done" in res.text

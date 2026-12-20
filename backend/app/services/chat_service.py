@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 import time
 from collections.abc import AsyncIterator
 
@@ -57,6 +58,30 @@ async def get_or_create_conversation(
     return conv
 
 
+_GREETING_RE = re.compile(
+    r"^(hi+|hii+|hello+|hey+|helo+|namaste|good\s+(morning|afternoon|evening)|how\s+are\s+you|who\s+are\s+you|what\s+can\s+you\s+do|help)[\s!?.]*$",
+    re.IGNORECASE,
+)
+_THANKS_RE = re.compile(
+    r"^(thanks|thank\s+you|thx|ty|ok|okay|cool|great|nice)[\s!?.]*$",
+    re.IGNORECASE,
+)
+
+
+def _match_smalltalk_reply(question: str) -> str | None:
+    """Return a friendly reply for greetings/thanks so they don't trigger a RAG refusal."""
+    cleaned = question.strip()
+    if _GREETING_RE.match(cleaned):
+        return (
+            "Hi! I'm **Recall**, your multi-source RAG assistant. How can I help you today?\n\n"
+            "You can upload PDFs, Word, TXT, or CSV files—or connect your email—and ask me "
+            "anything about them with cited answers."
+        )
+    if _THANKS_RE.match(cleaned):
+        return "You're welcome! Let me know if you have any more questions about your documents."
+    return None
+
+
 async def stream_ask_response(
     user_id: str,
     question: str,
@@ -81,6 +106,33 @@ async def stream_ask_response(
     user_msg = Message(conversation_id=conv.id, role="user", content=question)
     db.add(user_msg)
     await db.commit()
+
+    smalltalk = _match_smalltalk_reply(question)
+    if smalltalk is not None:
+        yield format_sse_event("citations", [])
+        yield format_sse_event("token", {"text": smalltalk})
+        latency_ms = int((time.perf_counter() - start_ms) * 1000)
+        assistant_msg = Message(
+            conversation_id=conv.id,
+            role="assistant",
+            content=smalltalk,
+            citations=[],
+            usage={"input_tokens": 0, "output_tokens": len(smalltalk) // 4},
+            latency_ms=latency_ms,
+        )
+        db.add(assistant_msg)
+        await db.commit()
+        await db.refresh(assistant_msg)
+        yield format_sse_event(
+            "done",
+            {
+                "message_id": assistant_msg.id,
+                "conversation_id": conv.id,
+                "usage": assistant_msg.usage,
+                "latency_ms": latency_ms,
+            },
+        )
+        return
 
     store = vector_store or get_vector_store(settings)
     filter_dict = filters.model_dump(exclude_none=True) if filters else None
