@@ -219,9 +219,16 @@ class FallbackLLMClient(LLMClient):
             emitted_any = False
             try:
                 async for token in client.stream(messages):
-                    emitted_any = True
-                    yield token
-                return
+                    if token:
+                        emitted_any = True
+                        yield token
+                if emitted_any:
+                    return
+                logger.warning(
+                    "llm_provider_empty_response_falling_back",
+                    provider=type(client).__name__,
+                    attempt=idx + 1,
+                )
             except Exception as exc:
                 last_error = exc
                 logger.warning(
@@ -234,6 +241,7 @@ class FallbackLLMClient(LLMClient):
                     raise
         if last_error is not None:
             raise last_error
+        raise RuntimeError("All LLM providers returned an empty response.")
 
 
 def get_llm_client(settings: Settings | None = None) -> LLMClient:

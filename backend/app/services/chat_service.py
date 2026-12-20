@@ -198,6 +198,12 @@ async def stream_ask_response(
 
     raw_answer = "".join(collected_tokens)
     clean_answer = strip_invalid_citations(raw_answer, max_index=len(chunks))
+    if not clean_answer.strip():
+        yield format_sse_event(
+            "error",
+            {"code": "llm_empty_response", "message": "No answer was generated. Please try again."},
+        )
+        return
     latency_ms = int((time.perf_counter() - start_ms) * 1000)
     usage = {
         "input_tokens": sum(len(m["content"]) // 4 for m in messages),
