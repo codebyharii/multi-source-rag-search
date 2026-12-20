@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datetime import datetime
+from typing import Any
 
 from pydantic import BaseModel, Field
 
@@ -19,11 +20,11 @@ class EvalRunResponse(BaseModel):
     """Serialized evaluation run summary and per-question results."""
 
     id: str
-    config: dict
+    config: dict[str, Any]
     hit_rate: float
     mrr: float
     faithfulness: float
-    results: list[dict]
+    results: list[dict[str, Any]]
     created_at: datetime
 
     model_config = {"from_attributes": True}

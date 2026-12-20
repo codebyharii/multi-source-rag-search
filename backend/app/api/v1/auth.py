@@ -3,11 +3,12 @@
 from __future__ import annotations
 
 import secrets
+from typing import Optional
 from urllib.parse import urlencode
 
+import httpx
 from fastapi import APIRouter, Cookie, Depends, HTTPException, Query, Response, status
 from fastapi.responses import RedirectResponse
-import httpx
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import Settings, get_settings
@@ -121,8 +122,8 @@ async def login(
 @router.post("/refresh", response_model=AuthTokenResponse)
 async def refresh(
     response: Response,
-    payload: RefreshRequest | None = None,
-    refresh_cookie: str | None = Cookie(default=None, alias=REFRESH_COOKIE_NAME),
+    payload:Optional[ RefreshRequest ] = None,
+    refresh_cookie:Optional[ str ] = Cookie(default=None, alias=REFRESH_COOKIE_NAME),
     db: AsyncSession = Depends(get_db),
     settings: Settings = Depends(get_settings),
 ) -> AuthTokenResponse:
@@ -155,7 +156,7 @@ async def refresh(
 @router.post("/logout", status_code=status.HTTP_200_OK)
 async def logout(
     response: Response,
-    refresh_cookie: str | None = Cookie(default=None, alias=REFRESH_COOKIE_NAME),
+    refresh_cookie:Optional[ str ] = Cookie(default=None, alias=REFRESH_COOKIE_NAME),
     _current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
     settings: Settings = Depends(get_settings),
@@ -246,7 +247,7 @@ async def google_login(settings: Settings = Depends(get_settings)) -> RedirectRe
 async def google_callback(
     code: str = Query(...),
     state: str = Query(...),
-    state_cookie: str | None = Cookie(default=None, alias=OAUTH_STATE_COOKIE),
+    state_cookie:Optional[ str ] = Cookie(default=None, alias=OAUTH_STATE_COOKIE),
     db: AsyncSession = Depends(get_db),
     settings: Settings = Depends(get_settings),
 ) -> RedirectResponse:

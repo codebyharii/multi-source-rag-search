@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+from typing import Any
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -45,7 +46,7 @@ async def run_user_evaluation(
     store = vector_store or get_vector_store(eval_settings)
     qa_items = load_qa_set(qa_path)
 
-    per_question: list[dict] = []
+    per_question: list[dict[str, Any]] = []
     hits: list[float] = []
     mrrs: list[float] = []
     faiths: list[float] = []

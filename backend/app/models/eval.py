@@ -2,10 +2,11 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
 import uuid
+from datetime import datetime, timezone
+from typing import Any
 
-from sqlalchemy import DateTime, Float, ForeignKey, JSON, String
+from sqlalchemy import JSON, DateTime, Float, ForeignKey, String
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db import Base
@@ -27,11 +28,11 @@ class EvalRun(Base):
         index=True,
         nullable=False,
     )
-    config: Mapped[dict] = mapped_column(JSON, default=dict, nullable=False)
+    config: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict, nullable=False)
     hit_rate: Mapped[float] = mapped_column(Float, nullable=False)
     mrr: Mapped[float] = mapped_column(Float, nullable=False)
     faithfulness: Mapped[float] = mapped_column(Float, nullable=False)
-    results: Mapped[list] = mapped_column(JSON, default=list, nullable=False)
+    results: Mapped[list[dict[str, Any]]] = mapped_column(JSON, default=list, nullable=False)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         default=lambda: datetime.now(timezone.utc),

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import Optional
+
 from fastapi import (
     APIRouter,
     BackgroundTasks,
@@ -82,8 +84,8 @@ async def upload_document(
 
 @router.get("", response_model=DocumentListResponse)
 async def list_documents(
-    status_filter: str | None = Query(default=None, alias="status"),
-    search: str | None = Query(default=None),
+    status_filter:Optional[ str ] = Query(default=None, alias="status"),
+    search:Optional[ str ] = Query(default=None),
     limit: int = Query(default=20, ge=1, le=100),
     offset: int = Query(default=0, ge=0),
     current_user: User = Depends(get_current_user),

@@ -2,16 +2,17 @@
 
 from __future__ import annotations
 
+import uuid
 from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
-import uuid
 
+import structlog
 from fastapi import FastAPI, HTTPException, Request, Response
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
-import structlog
 
+from app import models  # noqa: F401  # Register all ORM models
 from app.api.v1.auth import router as auth_router
 from app.api.v1.chat import router as chat_router
 from app.api.v1.documents import router as documents_router
@@ -21,7 +22,6 @@ from app.api.v1.health import router as health_router
 from app.core.config import get_settings
 from app.core.logging import configure_logging
 from app.db import Base, engine
-import app.models  # noqa: F401  # Register all ORM models
 
 settings = get_settings()
 configure_logging(settings.log_level)

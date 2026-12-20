@@ -2,8 +2,9 @@
 
 from __future__ import annotations
 
-from collections import defaultdict, deque
 import time
+from collections import defaultdict, deque
+from collections.abc import Awaitable, Callable
 
 from fastapi import HTTPException, Request, status
 
@@ -41,7 +42,9 @@ class InMemoryRateLimiter:
 rate_limiter = InMemoryRateLimiter()
 
 
-def rate_limit(max_requests: int = 60, window_seconds: int = 60):
+def rate_limit(
+    max_requests: int = 60, window_seconds: int = 60
+) -> Callable[[Request], Awaitable[None]]:
     """FastAPI dependency enforcing per-client/endpoint rate limits."""
 
     async def _dependency(request: Request) -> None:

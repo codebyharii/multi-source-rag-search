@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+from typing import Any
 
 from app.retrieval.vector_store import RetrievedChunk
 
@@ -29,9 +30,9 @@ def strip_invalid_citations(answer_text: str, max_index: int) -> str:
     return CITATION_PATTERN.sub(_replace, answer_text).strip()
 
 
-def build_citation_payloads(chunks: list[RetrievedChunk]) -> list[dict]:
+def build_citation_payloads(chunks: list[RetrievedChunk]) -> list[dict[str, Any]]:
     """Convert retrieved chunks into Section 8 citation objects."""
-    citations: list[dict] = []
+    citations: list[dict[str, Any]] = []
     for idx, chunk in enumerate(chunks, start=1):
         citations.append(
             {

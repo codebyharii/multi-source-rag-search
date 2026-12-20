@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from typing import Any
 
-from arq.connections import RedisSettings, create_pool
 import structlog
+from arq.connections import RedisSettings, create_pool
 
 from app.core.config import get_settings
 from app.db import AsyncSessionLocal

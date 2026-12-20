@@ -69,14 +69,13 @@ class ChromaVectorStore(VectorStore):
         )
 
     def delete_by_document(self, user_id: str, document_id: str) -> None:
-        self._collection.delete(
-            where={
-                "$and": [
-                    {"user_id": {"$eq": user_id}},
-                    {"document_id": {"$eq": document_id}},
-                ]
-            }
-        )
+        where_filter: Any = {
+            "$and": [
+                {"user_id": {"$eq": user_id}},
+                {"document_id": {"$eq": document_id}},
+            ]
+        }
+        self._collection.delete(where=where_filter)
 
     def query(
         self,
@@ -96,9 +95,7 @@ class ChromaVectorStore(VectorStore):
             if filters.get("document_id"):
                 conditions.append({"document_id": {"$eq": filters["document_id"]}})
 
-        where_clause: dict[str, Any] = (
-            conditions[0] if len(conditions) == 1 else {"$and": conditions}
-        )
+        where_clause: Any = conditions[0] if len(conditions) == 1 else {"$and": conditions}
 
         results = self._collection.query(
             query_texts=[query_text],
@@ -106,10 +103,10 @@ class ChromaVectorStore(VectorStore):
             where=where_clause,
         )
 
-        ids = results.get("ids", [[]])[0]
-        docs = results.get("documents", [[]])[0]
-        metas = results.get("metadatas", [[]])[0]
-        distances = results.get("distances", [[]])[0]
+        ids = (results.get("ids") or [[]])[0]
+        docs = (results.get("documents") or [[]])[0]
+        metas = (results.get("metadatas") or [[]])[0]
+        distances = (results.get("distances") or [[]])[0]
 
         retrieved: list[RetrievedChunk] = []
         for vec_id, text, meta, dist in zip(ids, docs, metas, distances):

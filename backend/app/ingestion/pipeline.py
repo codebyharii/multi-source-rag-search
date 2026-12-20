@@ -5,15 +5,15 @@ from __future__ import annotations
 import asyncio
 from pathlib import Path
 
+import structlog
 from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
-import structlog
 
 from app.core.config import Settings
-from app.models.chunk import Chunk
-from app.models.document import Document
 from app.ingestion.chunker import chunk_pages
 from app.ingestion.parsers import parse_document
+from app.models.chunk import Chunk
+from app.models.document import Document
 from app.retrieval.vector_store import VectorRecord, VectorStore, get_vector_store
 
 logger = structlog.get_logger(__name__)

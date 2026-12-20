@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datetime import datetime
+from typing import Optional
 
 from pydantic import BaseModel
 
@@ -16,7 +17,7 @@ class DocumentResponse(BaseModel):
     mime_type: str
     size_bytes: int
     status: str
-    error: str | None = None
+    error:Optional[ str ] = None
     page_count: int
     chunk_count: int
     created_at: datetime

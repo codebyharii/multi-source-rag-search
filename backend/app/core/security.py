@@ -3,13 +3,13 @@
 from __future__ import annotations
 
 import base64
-from datetime import datetime, timedelta, timezone
 import hashlib
 import secrets
+from datetime import datetime, timedelta, timezone
 from typing import Any
 
-from cryptography.fernet import Fernet
 import jwt
+from cryptography.fernet import Fernet
 from passlib.context import CryptContext
 
 from app.core.config import Settings
@@ -19,12 +19,12 @@ pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
 def hash_password(password: str) -> str:
     """Hash a plain-text password using bcrypt."""
-    return pwd_context.hash(password)
+    return str(pwd_context.hash(password))
 
 
 def verify_password(plain_password: str, password_hash: str) -> bool:
     """Verify a plain-text password against a stored bcrypt hash."""
-    return pwd_context.verify(plain_password, password_hash)
+    return bool(pwd_context.verify(plain_password, password_hash))
 
 
 def create_access_token(

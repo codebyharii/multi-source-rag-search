@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datetime import datetime
+from typing import Optional
 
 from pydantic import BaseModel, Field
 
@@ -14,7 +15,7 @@ class EmailSourceConnectRequest(BaseModel):
     port: int = Field(default=993, ge=1, le=65535)
     username: str = Field(min_length=3, max_length=255)
     app_password: str = Field(min_length=1, max_length=512)
-    label: str | None = Field(default=None, max_length=255)
+    label:Optional[ str ] = Field(default=None, max_length=255)
 
 
 class SourceResponse(BaseModel):
@@ -24,8 +25,8 @@ class SourceResponse(BaseModel):
     type: str
     label: str
     status: str
-    error: str | None = None
-    last_synced_at: datetime | None = None
+    error:Optional[ str ] = None
+    last_synced_at:Optional[ datetime ] = None
     last_uid: int
     created_at: datetime
 

@@ -6,9 +6,9 @@ from collections.abc import AsyncGenerator
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
-from httpx import ASGITransport, AsyncClient
 import pytest
 import pytest_asyncio
+from httpx import ASGITransport, AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
 from app.core.config import Settings, get_settings
@@ -80,7 +80,7 @@ async def test_document_upload_idempotency_and_user_isolation(client: AsyncClien
 
     mock_store = MagicMock()
     with (
-        patch("app.api.v1.documents.try_enqueue_arq", return_value=True),
+        patch("app.api.v1.documents._dispatch_ingestion", return_value=None),
         patch("app.services.document_service.get_vector_store", return_value=mock_store),
     ):
         # Unsupported extension rejected

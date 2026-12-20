@@ -3,8 +3,8 @@
 from __future__ import annotations
 
 import asyncio
-from datetime import datetime, timezone
 import json
+from datetime import UTC, datetime
 from pathlib import Path
 
 from app.core.config import Settings, get_settings
@@ -92,7 +92,7 @@ async def main() -> None:
             f"MRR: {res['mrr']:.4f} | Faithfulness: {res['faithfulness']:.2%}"
         )
 
-    out_file = RESULTS_DIR / f"eval_{datetime.now(timezone.utc).strftime('%Y%m%d_%H%M%S')}.json"
+    out_file = RESULTS_DIR / f"eval_{datetime.now(UTC).strftime('%Y%m%d_%H%M%S')}.json"
     out_file.write_text(json.dumps(summary, indent=2), encoding="utf-8")
     print(f"Saved results to {out_file}")
 

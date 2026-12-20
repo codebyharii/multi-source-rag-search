@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Literal
+from typing import Any, Literal, Optional
 
 from pydantic import BaseModel, Field
 
@@ -11,20 +11,20 @@ from pydantic import BaseModel, Field
 class AskFilters(BaseModel):
     """Optional metadata filters applied before vector and BM25 retrieval."""
 
-    source_type: str | None = None
-    document_id: str | None = None
-    sender: str | None = None
-    filename: str | None = None
-    date_from: str | None = None
-    date_to: str | None = None
+    source_type:Optional[ str ] = None
+    document_id:Optional[ str ] = None
+    sender:Optional[ str ] = None
+    filename:Optional[ str ] = None
+    date_from:Optional[ str ] = None
+    date_to:Optional[ str ] = None
 
 
 class AskRequest(BaseModel):
     """Request payload for POST /api/v1/ask."""
 
     question: str = Field(min_length=1, max_length=4000)
-    conversation_id: str | None = None
-    filters: AskFilters | None = None
+    conversation_id:Optional[ str ] = None
+    filters:Optional[ AskFilters ] = None
 
 
 class CitationSchema(BaseModel):
@@ -46,10 +46,10 @@ class MessageResponse(BaseModel):
     conversation_id: str
     role: str
     content: str
-    citations: list[dict]
-    usage: dict
-    latency_ms: int | None = None
-    feedback: int | None = None
+    citations: list[dict[str, Any]]
+    usage: dict[str, Any]
+    latency_ms:Optional[ int ] = None
+    feedback:Optional[ int ] = None
     created_at: datetime
 
     model_config = {"from_attributes": True}
@@ -79,4 +79,4 @@ class ConversationDetail(BaseModel):
 class FeedbackRequest(BaseModel):
     """Thumbs up (1) / thumbs down (-1) / clear (null) feedback payload."""
 
-    feedback: Literal[1, -1] | None
+    feedback: Optional[Literal[1, -1]]

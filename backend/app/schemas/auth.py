@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datetime import datetime
+from typing import Optional
 
 from pydantic import BaseModel, EmailStr, Field
 
@@ -24,7 +25,7 @@ class LoginRequest(BaseModel):
 class RefreshRequest(BaseModel):
     """Optional JSON body fallback when refresh token is not sent via cookie."""
 
-    refresh_token: str | None = None
+    refresh_token:Optional[ str ] = None
 
 
 class UserResponse(BaseModel):

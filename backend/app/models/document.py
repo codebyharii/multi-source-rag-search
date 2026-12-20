@@ -2,13 +2,17 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
 import uuid
+from datetime import datetime, timezone
+from typing import TYPE_CHECKING, Optional
 
 from sqlalchemy import DateTime, ForeignKey, Index, Integer, String, Text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db import Base
+
+if TYPE_CHECKING:
+    from app.models.chunk import Chunk
 
 
 class Document(Base):
@@ -31,7 +35,7 @@ class Document(Base):
         index=True,
         nullable=False,
     )
-    source_id: Mapped[str | None] = mapped_column(
+    source_id: Mapped[Optional[str]] = mapped_column(
         String(36),
         ForeignKey("sources.id", ondelete="CASCADE"),
         index=True,
@@ -52,7 +56,7 @@ class Document(Base):
         default="queued",
         nullable=False,
     )  # queued | processing | ready | failed
-    error: Mapped[str | None] = mapped_column(Text, nullable=True)
+    error: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     page_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     chunk_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     created_at: Mapped[datetime] = mapped_column(
@@ -61,7 +65,7 @@ class Document(Base):
         nullable=False,
     )
 
-    chunks: Mapped[list["Chunk"]] = relationship(
+    chunks: Mapped[list[Chunk]] = relationship(
         back_populates="document",
         cascade="all, delete-orphan",
     )

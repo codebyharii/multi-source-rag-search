@@ -3,15 +3,16 @@
 from __future__ import annotations
 
 import asyncio
-from datetime import datetime, timezone
 import hashlib
 import imaplib
 import json
 import uuid
+from datetime import datetime, timezone
+from typing import Any
 
+import structlog
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
-import structlog
 
 from app.core.config import Settings
 from app.core.security import decrypt_secret
@@ -46,7 +47,8 @@ def fetch_imap_messages_sync(
         client.select("INBOX", readonly=True)
 
         search_criteria = f"UID {since_uid + 1}:*" if since_uid > 0 else "ALL"
-        status, data = client.uid("search", None, search_criteria)
+        imap_client: Any = client
+        status, data = imap_client.uid("search", None, search_criteria)
         if status != "OK" or not data or not data[0]:
             return [], highest_uid
 

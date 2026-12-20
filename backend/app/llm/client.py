@@ -2,9 +2,10 @@
 
 from __future__ import annotations
 
+import json
 from abc import ABC, abstractmethod
 from collections.abc import AsyncIterator
-import json
+from typing import Any
 
 import httpx
 import structlog
@@ -94,7 +95,7 @@ class GeminiLLMClient(LLMClient):
             for m in messages
             if m["role"] != "system"
         ]
-        payload: dict = {
+        payload: dict[str, Any] = {
             "contents": contents,
             "generationConfig": {"temperature": 0.1, "maxOutputTokens": 1024},
         }

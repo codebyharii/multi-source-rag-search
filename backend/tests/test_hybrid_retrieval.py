@@ -50,8 +50,19 @@ def test_bm25_ranks_exact_keyword_match_highest() -> None:
         embedding_model="all-MiniLM-L6-v2",
         vector_id="d1__c1",
     )
+    c3 = Chunk(
+        document_id="d1",
+        user_id="u1",
+        chunk_index=2,
+        text="Code reviews require two teammate approvals before merging.",
+        token_count=10,
+        page=2,
+        metadata_json={"filename": "handbook.pdf"},
+        embedding_model="all-MiniLM-L6-v2",
+        vector_id="d1__c2",
+    )
 
-    ranked = rank_chunks_bm25([c1, c2], query_text="learning budget", top_k=2)
+    ranked = rank_chunks_bm25([c1, c2, c3], query_text="learning budget", top_k=2)
     assert len(ranked) == 1
     assert ranked[0].vector_id == "d1__c0"
 
