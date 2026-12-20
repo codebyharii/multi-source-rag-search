@@ -17,7 +17,7 @@ import {
 import { useAuth } from "./auth";
 import { uid } from "./cn";
 import { useToast } from "./toast";
-import type { Citation, Conversation, DocumentItem, EmailAccount, EvalRun, Filters, Message } from "./types";
+import type { Citation, Conversation, DocumentItem, EmailAccount, EvalRun, Filters, Message, MessageAttachment } from "./types";
 
 /**
  * Server-backed data layer. Components keep using `useData()`; every action
@@ -35,7 +35,7 @@ interface DataCtx {
   loadConversation: (id: string) => Promise<void>;
   deleteConversation: (id: string) => void;
   renameConversation: (id: string, title: string) => void;
-  sendMessage: (convId: string, text: string, filters: Filters) => void;
+  sendMessage: (convId: string, text: string, filters: Filters, attachments?: MessageAttachment[]) => void;
   stopGeneration: (convId: string) => void;
   setFeedback: (convId: string, msgId: string, value: "up" | "down" | null) => void;
   isGenerating: (convId: string) => boolean;
@@ -387,9 +387,15 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const sendMessage = useCallback(
-    (convId: string, text: string, filters: Filters) => {
+    (convId: string, text: string, filters: Filters, attachments?: MessageAttachment[]) => {
       const conv = convsRef.current.find((c) => c.id === convId);
-      const userMsg: Message = { id: uid("msg"), role: "user", content: text, createdAt: new Date().toISOString() };
+      const userMsg: Message = {
+        id: uid("msg"),
+        role: "user",
+        content: text,
+        attachments: attachments?.length ? attachments : undefined,
+        createdAt: new Date().toISOString(),
+      };
       const botId = uid("msg");
       const bot: Message = { id: botId, role: "assistant", content: "", streaming: true, createdAt: new Date().toISOString() };
       setConversations((prev) =>

@@ -35,10 +35,16 @@ export interface Citation {
   date?: string;
 }
 
+export interface MessageAttachment {
+  id: string;
+  filename: string;
+}
+
 export interface Message {
   id: string;
   role: "user" | "assistant";
   content: string;
+  attachments?: MessageAttachment[];
   citations?: Citation[];
   createdAt: string;
   streaming?: boolean;

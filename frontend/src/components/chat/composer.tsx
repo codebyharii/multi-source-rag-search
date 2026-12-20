@@ -6,9 +6,9 @@ import { FilterBar } from "./filter-bar";
 import { ALLOWED_EXT, MAX_SIZE_MB, useData } from "@/lib/data-store";
 import { useToast } from "@/lib/toast";
 import { cn } from "@/lib/cn";
-import type { Filters } from "@/lib/types";
+import type { Filters, MessageAttachment } from "@/lib/types";
 
-export function Composer({ generating, filters, onFilters, onSend, onStop }: { generating: boolean; filters: Filters; onFilters: (f: Filters) => void; onSend: (text: string) => void; onStop: () => void }) {
+export function Composer({ generating, filters, onFilters, onSend, onStop }: { generating: boolean; filters: Filters; onFilters: (f: Filters) => void; onSend: (text: string, attachments?: MessageAttachment[]) => void; onStop: () => void }) {
   const { documents, uploadFiles } = useData();
   const toast = useToast();
   const [text, setText] = useState("");
@@ -37,7 +37,14 @@ export function Composer({ generating, filters, onFilters, onSend, onStop }: { g
   const submit = () => {
     const t = text.trim();
     if (!t || generating || uploading) return;
-    onSend(t);
+    const byId = new Map<string, MessageAttachment>();
+    for (const d of chips) byId.set(d.id, { id: d.id, filename: d.filename });
+    if (filters.docId !== "all") {
+      const scoped = documents.find((d) => d.id === filters.docId);
+      if (scoped && !byId.has(scoped.id)) byId.set(scoped.id, { id: scoped.id, filename: scoped.filename });
+    }
+    const attachments = Array.from(byId.values());
+    onSend(t, attachments.length ? attachments : undefined);
     setText("");
     setAttached([]);
   };

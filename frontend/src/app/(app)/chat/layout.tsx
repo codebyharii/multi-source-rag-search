@@ -2,8 +2,10 @@
 
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
+import { useState } from "react";
 import { MessageSquarePlus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Modal } from "@/components/ui/modal";
 import { useData } from "@/lib/data-store";
 import { cn, timeAgo } from "@/lib/cn";
 
@@ -11,7 +13,15 @@ export default function ChatLayout({ children }: { children: React.ReactNode }) 
   const { ready, conversations, deleteConversation } = useData();
   const params = useParams<{ id?: string }>();
   const router = useRouter();
+  const [deleteTarget, setDeleteTarget] = useState<{ id: string; title: string } | null>(null);
   const sorted = [...conversations].sort((a, b) => +new Date(b.updatedAt) - +new Date(a.updatedAt));
+
+  const confirmDelete = () => {
+    if (!deleteTarget) return;
+    deleteConversation(deleteTarget.id);
+    if (params.id === deleteTarget.id) router.push("/chat");
+    setDeleteTarget(null);
+  };
 
   return (
     <div className="flex h-full">
@@ -30,7 +40,7 @@ export default function ChatLayout({ children }: { children: React.ReactNode }) 
               </Link>
               <button
                 aria-label={`Delete conversation ${c.title}`}
-                onClick={() => { deleteConversation(c.id); if (params.id === c.id) router.push("/chat"); }}
+                onClick={() => setDeleteTarget({ id: c.id, title: c.title })}
                 className="absolute right-2 top-1/2 -translate-y-1/2 cursor-pointer rounded p-1.5 text-muted opacity-0 transition-opacity hover:bg-danger/10 hover:text-danger focus:opacity-100 group-hover:opacity-100"
               >
                 <Trash2 className="h-3.5 w-3.5" />
@@ -40,6 +50,18 @@ export default function ChatLayout({ children }: { children: React.ReactNode }) 
         </div>
       </aside>
       <div className="min-w-0 flex-1">{children}</div>
+
+      <Modal
+        open={!!deleteTarget}
+        onClose={() => setDeleteTarget(null)}
+        title="Delete chat?"
+        description={deleteTarget ? `Are you sure you want to delete "${deleteTarget.title}"? This action cannot be undone.` : undefined}
+      >
+        <div className="flex justify-end gap-2">
+          <Button type="button" variant="secondary" onClick={() => setDeleteTarget(null)}>Cancel</Button>
+          <Button type="button" variant="danger" onClick={confirmDelete}>Delete</Button>
+        </div>
+      </Modal>
     </div>
   );
 }

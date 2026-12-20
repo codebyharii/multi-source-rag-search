@@ -11,7 +11,22 @@ export function MessageBubble({ message, onCite, onFeedback }: { message: Messag
 
   if (message.role === "user") {
     return (
-      <div className="animate-fade-up flex justify-end">
+      <div className="animate-fade-up flex flex-col items-end gap-1.5">
+        {!!message.attachments?.length && (
+          <div className="flex max-w-[85%] flex-wrap justify-end gap-1.5">
+            {message.attachments.map((att) => (
+              <div
+                key={att.id}
+                className="flex items-center gap-2 rounded-[10px] border border-border bg-surface px-3 py-2 text-xs shadow-xs"
+              >
+                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-[6px] bg-primary-soft text-primary-soft-fg">
+                  <FileText className="h-3.5 w-3.5" />
+                </span>
+                <span className="max-w-[200px] truncate font-medium text-foreground">{att.filename}</span>
+              </div>
+            ))}
+          </div>
+        )}
         <div className="max-w-[85%] rounded-[14px] rounded-br-sm bg-primary px-4 py-2.5 text-sm text-white shadow-sm">{message.content}</div>
       </div>
     );

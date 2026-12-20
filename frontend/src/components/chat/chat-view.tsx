@@ -10,7 +10,7 @@ import { MessageBubble } from "./message";
 import { SourcePanel } from "./source-panel";
 import { Button } from "@/components/ui/button";
 import { useData } from "@/lib/data-store";
-import type { Citation, Filters } from "@/lib/types";
+import type { Citation, Filters, MessageAttachment } from "@/lib/types";
 
 const SUGGESTIONS = [
   { icon: FileSearch, text: "What is our refund window?" },
@@ -49,12 +49,12 @@ export function ChatView({ conversationId }: { conversationId: string | null }) 
     );
   }
 
-  const send = (text: string) => {
+  const send = (text: string, attachments?: MessageAttachment[]) => {
     if (conversationId) {
-      sendMessage(conversationId, text, filters);
+      sendMessage(conversationId, text, filters, attachments);
     } else {
       const id = createConversation();
-      sendMessage(id, text, filters);
+      sendMessage(id, text, filters, attachments);
       router.push(`/chat/${id}`);
     }
   };
