@@ -3,6 +3,7 @@ import { ArrowRight, Check, ChevronDown, Cpu, FileText, Filter, GitMerge, KeyRou
 import { SiteHeader } from "@/components/site/site-header";
 import { SiteFooter } from "@/components/site/site-footer";
 import { ProductMockup } from "@/components/site/product-mockup";
+import { RagFlowDiagram } from "@/components/site/rag-flow-diagram";
 import { BRAND } from "@/lib/brand";
 
 const FEATURES = [
@@ -13,12 +14,6 @@ const FEATURES = [
   { icon: Filter, title: "Multi-document filters", text: "Narrow by source type, date range, or select multiple specific documents when you want answers only from those files." },
   { icon: Cpu, title: "Connect local models (Ollama)", text: "Switch between Cloud AI and your own local Ollama model right from the chat bar—run Llama, Gemma, or Qwen locally with zero API cost." },
   { icon: Zap, title: "Streaming & smart suggestions", text: "Tokens stream live with source cards, plus dynamic follow-up question suggestions grounded in your selected documents." },
-];
-
-const STEPS = [
-  { n: "1", title: "Connect your sources", text: "Drag in PDF, Word, text or spreadsheet files, or link a mailbox with an app password. Only the folder you choose is read." },
-  { n: "2", title: "We index in the background", text: "Documents are parsed, split into overlapping chunks, embedded and stored. You can keep working while it runs." },
-  { n: "3", title: "Ask and verify", text: "Get a streamed answer with numbered citations. Click any citation to open the exact passage it came from." },
 ];
 
 const SECURITY = [
@@ -123,16 +118,8 @@ export default function Landing() {
         <section id="how" className="scroll-mt-20 border-y border-border bg-surface py-24">
           <div className="mx-auto max-w-6xl px-5">
             <p className="text-sm font-semibold text-primary">How it works</p>
-            <h2 className="mt-2 max-w-2xl text-3xl font-extrabold sm:text-4xl">From a pile of files to a cited answer in three steps</h2>
-            <ol className="mt-12 grid gap-6 md:grid-cols-3">
-              {STEPS.map((s) => (
-                <li key={s.n} className="relative rounded-[14px] border border-border bg-background p-7">
-                  <span className="flex h-9 w-9 items-center justify-center rounded-full bg-primary font-[family-name:var(--font-manrope)] text-sm font-extrabold text-white">{s.n}</span>
-                  <h3 className="mt-5 text-lg font-bold">{s.title}</h3>
-                  <p className="mt-2 text-sm leading-relaxed text-muted">{s.text}</p>
-                </li>
-              ))}
-            </ol>
+            <h2 className="mt-2 max-w-2xl text-3xl font-extrabold sm:text-4xl">From a pile of files to a cited answer in real time</h2>
+            <RagFlowDiagram />
           </div>
         </section>
 
