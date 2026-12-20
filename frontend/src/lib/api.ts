@@ -134,6 +134,34 @@ export interface ApiCitation {
   source_type: string;
 }
 
+export interface RetrieveForLocalResponse {
+  conversation_id: string;
+  citations: ApiCitation[];
+  prompt_messages: Array<{ role: string; content: string }>;
+  direct_reply: string | null;
+  retrieval_ms: number;
+}
+
+export async function retrieveForLocalAsk(
+  body: { question: string; conversation_id?: string; filters?: AskFiltersPayload },
+  signal: AbortSignal,
+): Promise<RetrieveForLocalResponse> {
+  return api<RetrieveForLocalResponse>("/ask/retrieve", { method: "POST", json: body, signal });
+}
+
+export async function completeLocalAsk(body: {
+  conversation_id: string;
+  content: string;
+  citations: ApiCitation[];
+  latency_ms: number;
+  output_tokens: number;
+}): Promise<{ message_id: string; conversation_id: string }> {
+  return api<{ message_id: string; conversation_id: string }>("/ask/complete", {
+    method: "POST",
+    json: body,
+  });
+}
+
 export async function streamAsk(
   body: { question: string; conversation_id?: string; filters?: AskFiltersPayload },
   handlers: AskHandlers,

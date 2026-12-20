@@ -4,6 +4,8 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import {
   api,
   ApiError,
+  completeLocalAsk,
+  retrieveForLocalAsk,
   streamAsk,
   type ApiCitation,
   type ApiConversation,
@@ -18,6 +20,13 @@ import { useAuth } from "./auth";
 import { uid } from "./cn";
 import { useToast } from "./toast";
 import type { Citation, Conversation, DocumentItem, EmailAccount, EvalRun, Filters, Message, MessageAttachment } from "./types";
+import {
+  DEFAULT_LOCAL_MODEL,
+  loadLocalModelConfig,
+  saveLocalModelConfig,
+  streamOllamaChat,
+  type LocalModelConfig,
+} from "./local-llm";
 
 /**
  * Server-backed data layer. Components keep using `useData()`; every action
@@ -52,6 +61,9 @@ interface DataCtx {
     options?: { documentId?: string; questions?: string[] },
   ) => Promise<void>;
   seedSampleEvalDocs: () => Promise<void>;
+
+  localModel: LocalModelConfig;
+  setLocalModel: (next: LocalModelConfig) => void;
 }
 
 const Ctx = createContext<DataCtx | null>(null);
@@ -183,6 +195,18 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
   const [sources, setSources] = useState<SourceView[]>([]);
   const [evalRuns, setEvalRuns] = useState<EvalRun[]>([]);
   const [evalRunning, setEvalRunning] = useState(false);
+  const [localModel, setLocalModelState] = useState<LocalModelConfig>(DEFAULT_LOCAL_MODEL);
+  const localModelRef = useRef(localModel);
+  localModelRef.current = localModel;
+
+  useEffect(() => {
+    setLocalModelState(loadLocalModelConfig());
+  }, []);
+
+  const setLocalModel = useCallback((next: LocalModelConfig) => {
+    setLocalModelState(next);
+    saveLocalModelConfig(next);
+  }, []);
   const [generating, setGenerating] = useState<Record<string, boolean>>({});
 
   const aborters = useRef<Record<string, AbortController>>({});
@@ -418,6 +442,69 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
         patchMessage(convId, botId, { streaming: false, content: content || `Sorry, I couldn't complete that. ${message}` });
       };
 
+      const activeLocal = localModelRef.current;
+      if (activeLocal.enabled && activeLocal.model) {
+        const startedAt = performance.now();
+        (async () => {
+          const retrieved = await retrieveForLocalAsk(
+            { question: text, conversation_id: conv?.serverId, filters: toApiFilters(filters, docsRef.current) },
+            ctrl.signal,
+          );
+          setConversations((prev) =>
+            prev.map((c) => (c.id === convId ? { ...c, serverId: retrieved.conversation_id, loaded: true } : c)),
+          );
+          if (retrieved.direct_reply !== null) {
+            patchMessage(convId, botId, {
+              streaming: false,
+              content: retrieved.direct_reply,
+              latencyMs: retrieved.retrieval_ms,
+              tokens: Math.max(1, Math.round(retrieved.direct_reply.length / 4)),
+            });
+            return;
+          }
+          citations = retrieved.citations.map(mapCitation);
+          patchMessage(convId, botId, { citations: citations.length ? citations : undefined });
+
+          await streamOllamaChat(
+            activeLocal.baseUrl,
+            activeLocal.model,
+            retrieved.prompt_messages,
+            ctrl.signal,
+            (token) => {
+              content += token.replace(/\u3010/g, "[").replace(/\u3011/g, "]");
+              patchMessage(convId, botId, { content });
+            },
+          );
+          const clean = stripInvalidCitations(content, citations.length);
+          const latencyMs = Math.round(performance.now() - startedAt);
+          const outputTokens = Math.max(1, Math.round(clean.length / 4));
+          const saved = await completeLocalAsk({
+            conversation_id: retrieved.conversation_id,
+            content: clean,
+            citations: retrieved.citations,
+            latency_ms: latencyMs,
+            output_tokens: outputTokens,
+          });
+          patchMessage(convId, botId, {
+            id: saved.message_id,
+            streaming: false,
+            content: clean,
+            latencyMs,
+            tokens: outputTokens,
+          });
+        })()
+          .catch((e) => {
+            if (e instanceof DOMException && e.name === "AbortError") return;
+            fail(errMessage(e));
+          })
+          .finally(() => {
+            if (!failed && ctrl.signal.aborted) patchMessage(convId, botId, { streaming: false });
+            delete aborters.current[convId];
+            setGenerating((g) => ({ ...g, [convId]: false }));
+          });
+        return;
+      }
+
       streamAsk(
         { question: text, conversation_id: conv?.serverId, filters: toApiFilters(filters, docsRef.current) },
         {
@@ -602,8 +689,9 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
       conversations, createConversation, loadConversation, deleteConversation, renameConversation, sendMessage, stopGeneration, setFeedback, isGenerating,
       emails, connectEmail, syncEmail, disconnectEmail,
       evalRuns, evalRunning, runEval, seedSampleEvalDocs,
+      localModel, setLocalModel,
     }),
-    [ready, documents, uploadFiles, deleteDocument, reprocessDocument, conversations, createConversation, loadConversation, deleteConversation, renameConversation, sendMessage, stopGeneration, setFeedback, isGenerating, emails, connectEmail, syncEmail, disconnectEmail, evalRuns, evalRunning, runEval, seedSampleEvalDocs],
+    [ready, documents, uploadFiles, deleteDocument, reprocessDocument, conversations, createConversation, loadConversation, deleteConversation, renameConversation, sendMessage, stopGeneration, setFeedback, isGenerating, emails, connectEmail, syncEmail, disconnectEmail, evalRuns, evalRunning, runEval, seedSampleEvalDocs, localModel, setLocalModel],
   );
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

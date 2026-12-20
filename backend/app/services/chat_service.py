@@ -5,6 +5,7 @@ from __future__ import annotations
 import re
 import time
 from collections.abc import AsyncIterator
+from typing import Any
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -299,3 +300,112 @@ async def set_message_feedback(
     await db.commit()
     await db.refresh(msg)
     return msg
+
+
+async def retrieve_for_local_llm(
+    user_id: str,
+    question: str,
+    conversation_id: str | None,
+    filters: AskFilters | None,
+    db: AsyncSession,
+    settings: Settings,
+    vector_store: VectorStore | None = None,
+) -> dict[str, Any]:
+    """Save the user message and return retrieved citations + prompt messages for local LLM."""
+    start_ms = time.perf_counter()
+    conv = await get_or_create_conversation(user_id, conversation_id, question, db)
+    user_msg = Message(conversation_id=conv.id, role="user", content=question)
+    db.add(user_msg)
+    await db.commit()
+
+    smalltalk = _match_smalltalk_reply(question)
+    if smalltalk is not None:
+        latency_ms = int((time.perf_counter() - start_ms) * 1000)
+        assistant_msg = Message(
+            conversation_id=conv.id,
+            role="assistant",
+            content=smalltalk,
+            citations=[],
+            usage={"input_tokens": 0, "output_tokens": len(smalltalk) // 4},
+            latency_ms=latency_ms,
+        )
+        db.add(assistant_msg)
+        await db.commit()
+        return {
+            "conversation_id": conv.id,
+            "citations": [],
+            "prompt_messages": [],
+            "direct_reply": smalltalk,
+            "retrieval_ms": latency_ms,
+        }
+
+    store = vector_store or get_vector_store(settings)
+    filter_dict = filters.model_dump(exclude_none=True) if filters else None
+    retrieval_start = time.perf_counter()
+    chunks = await hybrid_retrieve(
+        user_id=user_id,
+        query_text=question,
+        db=db,
+        vector_store=store,
+        settings=settings,
+        filters=filter_dict,
+        top_k=settings.retrieval_top_k,
+    )
+    retrieval_ms = int((time.perf_counter() - retrieval_start) * 1000)
+    citations = build_citation_payloads(chunks)
+
+    if not chunks:
+        no_data_text = (
+            "I do not have enough information in your uploaded documents to answer this question."
+        )
+        assistant_msg = Message(
+            conversation_id=conv.id,
+            role="assistant",
+            content=no_data_text,
+            citations=[],
+            usage={"input_tokens": 0, "output_tokens": len(no_data_text) // 4},
+            latency_ms=retrieval_ms,
+        )
+        db.add(assistant_msg)
+        await db.commit()
+        return {
+            "conversation_id": conv.id,
+            "citations": [],
+            "prompt_messages": [],
+            "direct_reply": no_data_text,
+            "retrieval_ms": retrieval_ms,
+        }
+
+    return {
+        "conversation_id": conv.id,
+        "citations": citations,
+        "prompt_messages": build_rag_messages(question, chunks),
+        "direct_reply": None,
+        "retrieval_ms": retrieval_ms,
+    }
+
+
+async def complete_local_llm_ask(
+    user_id: str,
+    conversation_id: str,
+    content: str,
+    citations: list[dict[str, Any]],
+    latency_ms: int,
+    output_tokens: int,
+    db: AsyncSession,
+) -> dict[str, str]:
+    """Persist an assistant message generated client-side by a local LLM."""
+    conv = await get_user_conversation(conversation_id, user_id, db)
+    clean_answer = strip_invalid_citations(content, max_index=len(citations))
+    assistant_msg = Message(
+        conversation_id=conv.id,
+        role="assistant",
+        content=clean_answer,
+        citations=citations,
+        usage={"input_tokens": 0, "output_tokens": max(1, output_tokens)},
+        latency_ms=max(0, latency_ms),
+    )
+    db.add(assistant_msg)
+    await db.commit()
+    await db.refresh(assistant_msg)
+    return {"message_id": assistant_msg.id, "conversation_id": conv.id}
