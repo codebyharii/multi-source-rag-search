@@ -92,7 +92,7 @@ export default function DocumentsPage() {
                   </div>
                   <Badge tone={s.tone}><s.icon className={cn("h-3 w-3", d.status === "processing" && "animate-spin")} />{s.label}{busy && ` ${d.progress}%`}</Badge>
                   <div className="flex gap-1">
-                    {d.status === "ready" && <Link href="/chat"><Button variant="ghost" size="sm">Ask</Button></Link>}
+                    {d.status === "ready" && <Link href={`/chat?doc=${encodeURIComponent(d.id)}`}><Button variant="ghost" size="sm">Ask</Button></Link>}
                     {d.status === "failed" && <Button variant="secondary" size="sm" onClick={() => reprocessDocument(d.id)}><RefreshCw className="h-3.5 w-3.5" />Retry</Button>}
                     {!busy && d.status !== "failed" && <Button variant="ghost" size="icon" aria-label={`Reprocess ${d.filename}`} onClick={() => { reprocessDocument(d.id); toast({ title: "Reprocessing", description: d.filename }); }}><RefreshCw className="h-4 w-4" /></Button>}
                     <Button variant="ghost" size="icon" aria-label={`Delete ${d.filename}`} className="hover:text-danger" onClick={() => setToDelete(d)}><Trash2 className="h-4 w-4" /></Button>

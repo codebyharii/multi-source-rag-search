@@ -25,6 +25,10 @@ export function Composer({ generating, filters, onFilters, onSend, onStop }: { g
   }, [text]);
 
   const chips = attached.map((id) => documents.find((d) => d.id === id)).filter((d): d is NonNullable<typeof d> => !!d);
+  const scopedDoc =
+    filters.docId !== "all" && !attached.includes(filters.docId)
+      ? documents.find((d) => d.id === filters.docId)
+      : undefined;
   const uploading = chips.some((d) => d.status === "queued" || d.status === "processing");
 
   const addFiles = (list: FileList | null) => {
@@ -60,8 +64,20 @@ export function Composer({ generating, filters, onFilters, onSend, onStop }: { g
           onDrop={(e) => { e.preventDefault(); setDrag(false); addFiles(e.dataTransfer.files); }}
           className={cn("rounded-[12px] border bg-surface transition-colors focus-within:border-primary focus-within:ring-2 focus-within:ring-[var(--ring)]", drag ? "border-primary bg-primary-soft" : "border-border")}
         >
-          {chips.length > 0 && (
+          {(chips.length > 0 || scopedDoc) && (
             <ul className="flex flex-wrap gap-2 border-b border-border p-2.5" aria-label="Attached files">
+              {scopedDoc && (
+                <li className="animate-fade-up flex max-w-[260px] items-center gap-2 rounded-[8px] border border-primary/30 bg-primary-soft/50 py-1.5 pl-2 pr-1.5 text-xs">
+                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[6px] bg-primary-soft text-primary-soft-fg"><FileText className="h-3.5 w-3.5" /></span>
+                  <span className="min-w-0">
+                    <span className="block truncate font-medium">{scopedDoc.filename}</span>
+                    <span className="flex items-center gap-1 text-muted">
+                      <CheckCircle2 className="h-3 w-3 text-success" />Selected
+                    </span>
+                  </span>
+                  <button type="button" aria-label={`Clear ${scopedDoc.filename}`} onClick={() => onFilters({ ...filters, docId: "all" })} className="shrink-0 cursor-pointer rounded p-1 text-muted hover:bg-surface-2 hover:text-foreground"><X className="h-3.5 w-3.5" /></button>
+                </li>
+              )}
               {chips.map((d) => {
                 const busy = d.status === "queued" || d.status === "processing";
                 return (

@@ -21,10 +21,19 @@ const SUGGESTIONS = [
 
 export function ChatView({ conversationId }: { conversationId: string | null }) {
   const router = useRouter();
-  const { ready, conversations, createConversation, loadConversation, sendMessage, stopGeneration, setFeedback, isGenerating } = useData();
+  const { ready, documents, conversations, createConversation, loadConversation, sendMessage, stopGeneration, setFeedback, isGenerating } = useData();
   const [filters, setFilters] = useState<Filters>(defaultFilters);
   const [citation, setCitation] = useState<Citation | null>(null);
   const bottom = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const docParam = new URLSearchParams(window.location.search).get("doc");
+    if (!docParam) return;
+    const match = documents.find((d) => d.id === docParam || d.serverId === docParam);
+    if (match) {
+      setFilters((prev) => (prev.docId === match.id ? prev : { ...prev, docId: match.id }));
+    }
+  }, [documents]);
 
   const conv = conversationId ? conversations.find((c) => c.id === conversationId) : null;
   const generating = conversationId ? isGenerating(conversationId) : false;
