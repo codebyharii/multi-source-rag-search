@@ -66,14 +66,37 @@ export default function Landing() {
           </div>
         </section>
 
-        {/* Sources strip */}
-        <section aria-label="Supported sources" className="border-b border-border bg-surface">
-          <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-center gap-x-10 gap-y-3 px-5 py-6 text-sm text-muted">
-            <span className="text-xs font-semibold uppercase tracking-wider">Works with</span>
-            {[[FileText, "PDF"], [FileText, "Word (DOCX)"], [FileText, "Excel / CSV"], [Mail, "Gmail"], [Mail, "Outlook"], [Mail, "Any IMAP"]].map(([Icon, label]) => {
-              const I = Icon as typeof FileText;
-              return <span key={label as string} className="inline-flex items-center gap-2 font-medium text-foreground/80"><I className="h-4 w-4 text-primary" />{label as string}</span>;
-            })}
+        {/* Sources grid */}
+        <section aria-label="Supported sources" className="border-b border-border bg-surface py-14">
+          <div className="mx-auto max-w-4xl px-5">
+            <p className="mb-8 text-center text-xs font-semibold uppercase tracking-wider text-muted">
+              Works with
+            </p>
+            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+              {[
+                [FileText, "PDF"],
+                [FileText, "Word (DOCX)"],
+                [FileText, "Excel / CSV"],
+                [Mail, "Gmail"],
+                [Mail, "Outlook"],
+                [Mail, "Any IMAP"],
+              ].map(([Icon, label]) => {
+                const I = Icon as typeof FileText;
+                return (
+                  <div
+                    key={label as string}
+                    className="flex flex-col items-center justify-center gap-4 rounded-[14px] border border-border bg-background/60 px-6 py-8 transition-colors hover:border-primary/40 hover:bg-surface"
+                  >
+                    <span className="flex h-14 w-14 items-center justify-center rounded-full border border-primary/20 bg-primary-soft/60 text-primary">
+                      <I className="h-6 w-6" />
+                    </span>
+                    <span className="text-base font-semibold text-foreground">
+                      {label as string}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
           </div>
         </section>
 
