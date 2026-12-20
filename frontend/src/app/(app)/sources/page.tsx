@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { CheckCircle2, FileText, Lock, Mail, Plus, RefreshCw, Trash2 } from "lucide-react";
+import { CheckCircle2, ExternalLink, FileText, KeyRound, Lock, Mail, Plus, RefreshCw, Trash2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, EmptyState, PageHeader } from "@/components/ui/card";
@@ -51,6 +51,39 @@ export default function SourcesPage() {
   return (
     <div className="mx-auto max-w-5xl p-4 sm:p-6 lg:p-8">
       <PageHeader title="Sources" description="Everything Recall can search. Files and email are queried together in a single question." actions={<Button onClick={() => setOpen(true)}><Plus className="h-4 w-4" />Connect email</Button>} />
+
+      <Card className="mb-6 p-4 text-sm">
+        <div className="flex items-start gap-3">
+          <KeyRound className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="font-semibold text-foreground">How to generate an App Password (Gmail / IMAP)</p>
+              <a
+                href="https://myaccount.google.com/apppasswords"
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"
+              >
+                Open Google App Passwords <ExternalLink className="h-3 w-3" />
+              </a>
+            </div>
+            <ol className="mt-2 list-decimal space-y-1 pl-4 text-xs text-muted">
+              <li>
+                Open <span className="font-medium text-foreground">Google Account → Security</span> and make sure{" "}
+                <span className="font-medium text-foreground">2-Step Verification</span> is ON.
+              </li>
+              <li>
+                Open <span className="font-medium text-foreground">App passwords</span>, enter a name like{" "}
+                <span className="font-mono text-foreground">Recall</span>, and click <span className="font-medium text-foreground">Create</span>.
+              </li>
+              <li>
+                Copy the <span className="font-medium text-foreground">16-character App Password</span> and paste it when clicking{" "}
+                <span className="font-medium text-foreground">Connect email</span> (do not use your normal Gmail password).
+              </li>
+            </ol>
+          </div>
+        </div>
+      </Card>
 
       <div className="grid gap-4 md:grid-cols-[1fr_2fr]">
         <Card className="p-5">
@@ -104,6 +137,19 @@ export default function SourcesPage() {
           <Input label="Email" type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} error={errors.email} placeholder="you@gmail.com" />
           <Input label="IMAP host" value={form.host} onChange={(e) => setForm({ ...form, host: e.target.value })} error={errors.host} placeholder="imap.example.com" />
           <Input label="App password" type="password" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} error={errors.password} hint="Only your INBOX is indexed." />
+          {form.host === "imap.gmail.com" && (
+            <p className="rounded-[8px] border border-border bg-surface-2 px-3 py-2 text-xs text-muted">
+              Gmail requires a 16-character App Password (2-Step Verification must be ON).{" "}
+              <a
+                href="https://myaccount.google.com/apppasswords"
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-0.5 font-medium text-primary hover:underline"
+              >
+                Generate here <ExternalLink className="h-3 w-3" />
+              </a>
+            </p>
+          )}
           <div className="flex justify-end gap-2 pt-1">
             <Button type="button" variant="secondary" onClick={() => setOpen(false)}>Cancel</Button>
             <Button type="submit" loading={connecting}>Connect</Button>
