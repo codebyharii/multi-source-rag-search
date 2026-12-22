@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 from abc import ABC, abstractmethod
 from collections.abc import AsyncIterator
 from typing import Any
@@ -13,6 +14,11 @@ import structlog
 from app.core.config import Settings, get_settings
 
 logger = structlog.get_logger(__name__)
+
+
+def sanitize_llm_error(exc: Exception) -> str:
+    """Strip sensitive query params (API keys/tokens) from exception strings."""
+    return re.sub(r"([?&](?:key|api_key|token)=)[^&\s'\"]+", r"\1[REDACTED]", str(exc))
 
 
 class LLMClient(ABC):
@@ -104,10 +110,11 @@ class GeminiLLMClient(LLMClient):
 
         url = (
             f"https://generativelanguage.googleapis.com/v1beta/models/"
-            f"{self._model}:streamGenerateContent?alt=sse&key={self._api_key}"
+            f"{self._model}:streamGenerateContent?alt=sse"
         )
+        headers = {"x-goog-api-key": self._api_key}
         async with httpx.AsyncClient(timeout=120.0) as client:
-            async with client.stream("POST", url, json=payload) as response:
+            async with client.stream("POST", url, headers=headers, json=payload) as response:
                 response.raise_for_status()
                 async for line in response.aiter_lines():
                     if not line.startswith("data: "):
@@ -235,7 +242,7 @@ class FallbackLLMClient(LLMClient):
                     "llm_provider_failed_falling_back",
                     provider=type(client).__name__,
                     attempt=idx + 1,
-                    error=str(exc),
+                    error=sanitize_llm_error(exc),
                 )
                 if emitted_any:
                     raise

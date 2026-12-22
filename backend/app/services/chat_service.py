@@ -8,13 +8,14 @@ import time
 from collections.abc import AsyncIterator
 from typing import Any
 
+import structlog
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.core.config import Settings
 from app.llm.citations import build_citation_payloads, strip_invalid_citations
-from app.llm.client import LLMClient, get_llm_client
+from app.llm.client import LLMClient, get_llm_client, sanitize_llm_error
 from app.llm.prompts import build_rag_messages
 from app.llm.streaming import format_sse_event
 from app.models.chunk import Chunk
@@ -23,6 +24,8 @@ from app.models.message import Message
 from app.retrieval.hybrid import hybrid_retrieve
 from app.retrieval.vector_store import VectorStore, get_vector_store
 from app.schemas.chat import AskFilters
+
+logger = structlog.get_logger(__name__)
 
 
 class ChatError(Exception):
@@ -193,9 +196,16 @@ async def stream_ask_response(
             collected_tokens.append(token)
             yield format_sse_event("token", {"text": token})
     except Exception as exc:
+        logger.error("llm_stream_failed", error=sanitize_llm_error(exc))
         yield format_sse_event(
             "error",
-            {"code": "llm_stream_error", "message": str(exc)},
+            {
+                "code": "llm_stream_error",
+                "message": (
+                    "The AI provider is temporarily unavailable. "
+                    "Please try again in a moment."
+                ),
+            },
         )
         return
 
