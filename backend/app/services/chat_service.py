@@ -21,7 +21,7 @@ from app.llm.streaming import format_sse_event
 from app.models.chunk import Chunk
 from app.models.conversation import Conversation
 from app.models.message import Message
-from app.retrieval.hybrid import hybrid_retrieve
+from app.retrieval.hybrid import hybrid_retrieve, with_document_openings
 from app.retrieval.vector_store import VectorStore, get_vector_store
 from app.schemas.chat import AskFilters
 
@@ -158,6 +158,7 @@ async def stream_ask_response(
             filters=filter_dict,
             top_k=settings.retrieval_top_k,
         )
+        chunks = await with_document_openings(user_id, chunks, db, filter_dict)
     except Exception as exc:
         logger.error("retrieval_failed", error=sanitize_llm_error(exc))
         yield format_sse_event(

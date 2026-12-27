@@ -4,15 +4,18 @@ from __future__ import annotations
 
 from typing import Any
 
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import Settings
+from app.models.chunk import Chunk
 from app.retrieval.bm25 import bm25_search
 from app.retrieval.filters import matches_metadata_filters
 from app.retrieval.reranker import Reranker, get_reranker, rerank_with_timing
 from app.retrieval.vector_store import RetrievedChunk, VectorStore
 
 RRF_K = 60
+MAX_OPENING_DOCS = 3
 
 
 def reciprocal_rank_fusion(
@@ -108,3 +111,43 @@ async def hybrid_retrieve(
         top_n=final_k,
     )
     return reranked
+
+
+async def with_document_openings(
+    user_id: str,
+    chunks: list[RetrievedChunk],
+    db: AsyncSession,
+    filters: dict[str, Any] | None = None,
+) -> list[RetrievedChunk]:
+    """
+    Add the first chunk of the documents in question, ahead of the search hits.
+
+    Title, authors and abstract live there, but that text rarely contains words like
+    "author", so neither keyword nor vector search reliably finds it.
+    """
+    filters = filters or {}
+    single = filters.get("document_id")
+    scoped = list(filters.get("document_ids") or ([single] if single else []))
+    if not 0 < len(scoped) <= MAX_OPENING_DOCS:
+        # Unscoped (or very broad) question: only the best-matching document.
+        top = chunks[0].metadata.get("document_id") if chunks else None
+        scoped = [top] if top else []
+    if not scoped:
+        return chunks
+
+    stmt = select(Chunk).where(
+        Chunk.user_id == user_id, Chunk.document_id.in_(scoped), Chunk.chunk_index == 0
+    )
+    present = {c.vector_id for c in chunks}
+    openings = [
+        RetrievedChunk(
+            vector_id=row.vector_id,
+            text=row.text,
+            score=1.0,
+            metadata=dict(row.metadata_json or {}),
+        )
+        for row in (await db.execute(stmt)).scalars().all()
+        if row.vector_id not in present
+        and matches_metadata_filters(dict(row.metadata_json or {}), row.created_at, filters)
+    ]
+    return openings + chunks

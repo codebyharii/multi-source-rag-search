@@ -89,11 +89,14 @@ export function ChatView({ conversationId }: { conversationId: string | null }) 
   }
 
   const send = (text: string, attachments?: MessageAttachment[]) => {
+    // Files attached to a question limit the search to those files, not just label the message.
+    const scoped = attachments ? { ...filters, docIds: attachments.map((a) => a.id) } : filters;
+    if (attachments) setFilters(scoped);
     if (conversationId) {
-      sendMessage(conversationId, text, filters, attachments);
+      sendMessage(conversationId, text, scoped, attachments);
     } else {
       const id = createConversation();
-      sendMessage(id, text, filters, attachments);
+      sendMessage(id, text, scoped, attachments);
       router.push(`/chat/${id}`);
     }
   };
