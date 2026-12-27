@@ -19,6 +19,7 @@ const NAV = [
 ];
 
 const COLLAPSED_KEY = "rag-sidebar-collapsed";
+const HISTORY_KEY = "rag-history-hidden";
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const { user, loading, logout } = useAuth();
@@ -27,9 +28,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
+  const [historyHidden, setHistoryHidden] = useState(false);
 
   useEffect(() => {
     setCollapsed(localStorage.getItem(COLLAPSED_KEY) === "1");
+    setHistoryHidden(localStorage.getItem(HISTORY_KEY) === "1");
   }, []);
 
   const toggleCollapsed = useCallback(() => {
@@ -38,6 +41,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       return !prev;
     });
   }, []);
+
+  const toggleHistory = () => {
+    setHistoryHidden((prev) => {
+      localStorage.setItem(HISTORY_KEY, prev ? "0" : "1");
+      return !prev;
+    });
+  };
 
   /* Cmd+B / Ctrl+B, as in editors and dashboards. */
   useEffect(() => {
@@ -128,7 +138,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   );
 
   return (
-    <div className="group/shell flex h-screen overflow-hidden" data-collapsed={collapsed || undefined}>
+    <div className="group/shell flex h-screen overflow-hidden" data-history-hidden={historyHidden || undefined}>
       <aside className={cn("hidden shrink-0 border-r border-border bg-surface transition-[width] duration-200 lg:block", collapsed ? "w-16" : "w-60")}>{sidebar(collapsed)}</aside>
       {open && (
         <div className="fixed inset-0 z-40 lg:hidden">
@@ -141,16 +151,19 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <button className="rounded p-1.5 text-muted hover:bg-surface-2 lg:hidden" onClick={() => setOpen(true)} aria-label="Open menu">
             <Menu className="h-5 w-5" />
           </button>
-          <button
-            type="button"
-            onClick={toggleCollapsed}
-            aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-            aria-pressed={collapsed}
-            title={`${collapsed ? "Expand" : "Collapse"} sidebar (⌘B / Ctrl+B)`}
-            className="hidden cursor-pointer rounded-[8px] p-1.5 text-muted hover:bg-surface-2 hover:text-foreground lg:block"
-          >
-            {collapsed ? <PanelLeftOpen className="h-5 w-5" /> : <PanelLeftClose className="h-5 w-5" />}
-          </button>
+          {/* Controls only the conversation column; the menu has its own button. */}
+          {(pathname === "/chat" || pathname.startsWith("/chat/")) && (
+            <button
+              type="button"
+              onClick={toggleHistory}
+              aria-label={historyHidden ? "Show chat history" : "Hide chat history"}
+              aria-pressed={historyHidden}
+              title={historyHidden ? "Show chat history" : "Hide chat history"}
+              className="hidden cursor-pointer rounded-[8px] p-1.5 text-muted hover:bg-surface-2 hover:text-foreground md:block"
+            >
+              {historyHidden ? <PanelLeftOpen className="h-5 w-5" /> : <PanelLeftClose className="h-5 w-5" />}
+            </button>
+          )}
           <div className="ml-auto"><ThemeToggle /></div>
         </header>
         <main className="min-h-0 flex-1 overflow-y-auto">{children}</main>
