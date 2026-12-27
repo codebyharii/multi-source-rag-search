@@ -24,7 +24,7 @@ export default function PrivacyPage() {
           <p>We use your information to provide and secure the service: to index your content, retrieve relevant passages, generate cited answers, authenticate you, prevent abuse, and fix bugs. We use aggregated, non-identifying statistics to improve retrieval quality.</p>
           <p><strong>We do not sell your personal data, and we do not use your documents or emails to train AI models.</strong></p></>) },
         { id: "ai", title: "AI processing and subprocessors", body: (<>
-          <p>To answer a question, relevant passages and your question are sent to our language model and embedding providers. Those providers process the data on our behalf under agreements that prohibit using it to train their models.</p>
+          <p>To answer a question, your question and relevant passages are sent to a third-party language model provider (Groq, Google Gemini or OpenRouter). Each provider handles that data under its own terms, and some free plans may use it to improve their services. Please do not upload sensitive information.</p>
           <p>Our infrastructure providers (hosting, database and storage) also process data as subprocessors. A current list is available on request at <a href={`mailto:${BRAND.privacyEmail}`}>{BRAND.privacyEmail}</a>.</p></>) },
         { id: "isolation", title: "Isolation and security", body: (<>
           <p>Your content is scoped to your account: every retrieval query is filtered by your user ID before any search runs. Data is encrypted in transit with TLS and at rest. Mailbox credentials receive additional encryption, are used read-only, and are never shown back to you or our staff.</p>

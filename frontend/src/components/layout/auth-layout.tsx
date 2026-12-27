@@ -63,7 +63,7 @@ export function AuthLayout({ title, subtitle, children, footer, legal = true }: 
           </div>
 
           <ul className="grid grid-cols-3 gap-6 border-t border-border pt-6 text-xs">
-            <li><Zap className="h-4 w-4 text-primary" /><p className="mt-2 font-semibold">Hybrid search</p><p className="mt-0.5 text-muted">Keyword and semantic, reranked.</p></li>
+            <li><Zap className="h-4 w-4 text-primary" /><p className="mt-2 font-semibold">Hybrid search</p><p className="mt-0.5 text-muted">Keyword and semantic, combined.</p></li>
             <li><Quote className="h-4 w-4 text-primary" /><p className="mt-2 font-semibold">Always cited</p><p className="mt-0.5 text-muted">File, page or email source.</p></li>
             <li><ShieldCheck className="h-4 w-4 text-primary" /><p className="mt-2 font-semibold">Private</p><p className="mt-0.5 text-muted">Isolated to your account.</p></li>
           </ul>

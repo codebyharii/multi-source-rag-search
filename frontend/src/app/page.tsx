@@ -12,7 +12,7 @@ import { BRAND } from "@/lib/brand";
 const FEATURES = [
   { icon: Quote, title: "Cited answers", text: "Every claim links to a filename and page, or to the exact email. If your sources do not say it, the assistant says so instead of guessing." },
   { icon: GitMerge, title: "Hybrid search", text: "Keyword and semantic retrieval fused with reciprocal rank fusion, so exact IDs and loosely worded questions both land." },
-  { icon: Layers, title: "Reranking", text: "A cross-encoder re-scores the top candidates and pushes the best passage to the front before the model writes a word." },
+  { icon: Layers, title: "Document openings", text: "The first part of each matched document is sent along with the best passages, so titles and author names are not missed." },
   { icon: Mail, title: "Files and email together", text: "Index PDF, DOCX, TXT, CSV and Excel files alongside an IMAP inbox, then ask a single question across all of it." },
   { icon: Filter, title: "Multi-document filters", text: "Narrow by source type, date range, or select multiple specific documents when you want answers only from those files." },
   { icon: Cpu, title: "Connect local models (Ollama)", text: "Switch between Cloud AI and your own local Ollama model right from the chat bar—run Llama, Gemma, or Qwen locally with zero API cost." },
@@ -29,7 +29,7 @@ const FAQ = [
   { q: "Which file types and sources are supported?", a: "PDF, DOCX, plain text, CSV and XLSX files up to 25 MB each, plus any IMAP mailbox such as Gmail or Outlook. More connectors are on the roadmap." },
   { q: "Can the assistant make things up?", a: "It is instructed to answer only from retrieved passages and to say when the answer is not in your sources. Every claim carries a citation you can open and check." },
   { q: "Who can see my documents and email?", a: "Only you. Retrieval is filtered by your user ID before search runs, mailbox credentials are encrypted, and disconnecting a source deletes everything indexed from it." },
-  { q: "Is my data used to train models?", a: "No. Your content is sent to the model provider only to answer your questions and is not used for training." },
+  { q: "Is my data used to train models?", a: "We do not train models on your content. To answer a question, the question and relevant passages are sent to a third-party AI provider, whose own terms apply. Some free plans may use that data to improve their services, so avoid uploading sensitive information, or connect a local model." },
   { q: "How do you measure answer quality?", a: "A built-in evaluation page runs a fixed question set and reports hit-rate, MRR and faithfulness, so changes to retrieval can be compared before they ship." },
 ];
 

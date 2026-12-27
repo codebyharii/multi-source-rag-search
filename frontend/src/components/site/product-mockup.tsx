@@ -33,7 +33,7 @@ export function ProductMockup() {
           <p className="mt-4 text-[11px] font-semibold uppercase tracking-wide text-muted">Retrieved passage</p>
           <blockquote className="mt-1.5 rounded-r-[8px] border-l-[3px] border-primary bg-primary-soft/60 p-2.5 text-[12px] leading-relaxed">Hi, just a reminder that invoice #4821 for $3,200 was due on the 5th. Please confirm the payment date by Friday.</blockquote>
           <div className="mt-4 h-1.5 overflow-hidden rounded-full bg-surface-2"><div className="h-full w-[91%] rounded-full bg-primary" /></div>
-          <p className="mt-1.5 font-mono text-[11px] text-muted">rerank score 0.91</p>
+          <p className="mt-1.5 font-mono text-[11px] text-muted">relevance score 0.91</p>
         </div>
       </div>
     </div>

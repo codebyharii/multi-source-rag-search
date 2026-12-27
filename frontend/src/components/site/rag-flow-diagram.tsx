@@ -33,7 +33,7 @@ const STAGES: StageInfo[] = [
   },
   {
     step: "03 / 06",
-    caption: "Hybrid search fuses BM25 keywords with vector similarity, then cross-encoder reranks top chunks.",
+    caption: "Hybrid search fuses BM25 keywords with vector similarity, then keeps the best passages.",
   },
   {
     step: "04 / 06",
@@ -45,7 +45,7 @@ const STAGES: StageInfo[] = [
   },
   {
     step: "06 / 06",
-    caption: "Live trace: You ask a question → Hybrid + Rerank finds the exact page → Cited answer streams back.",
+    caption: "Live trace: You ask a question → Hybrid search finds the right page → Cited answer streams back.",
   },
 ];
 
@@ -143,9 +143,9 @@ const SWIMLANES: Swimlane[] = [
       },
       {
         id: "reranker",
-        title: "Cross-Encoder",
+        title: "Top Passages",
         badge: "3",
-        detail: "Re-scores top-20 candidates down to the best 5 passages.",
+        detail: "Best 5 passages, plus the opening of each matched document.",
         tags: ["Top-k = 5"],
         variant: "engine",
         icon: Sparkles,

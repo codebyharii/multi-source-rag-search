@@ -44,7 +44,7 @@ export function SourcePanel({ citation, onClose }: { citation: Citation; onClose
         <div>
           <p className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-muted">Retrieval score</p>
           <div className="h-2 overflow-hidden rounded-full bg-surface-2"><div className="h-full rounded-full bg-primary" style={{ width: `${citation.score * 100}%` }} /></div>
-          <p className="mt-1.5 font-mono text-xs text-muted">rerank score {citation.score.toFixed(2)}</p>
+          <p className="mt-1.5 font-mono text-xs text-muted">relevance score {citation.score.toFixed(2)}</p>
         </div>
       </div>
     </aside>
