@@ -32,3 +32,15 @@ jobs:
           file: ./backend/Dockerfile
           push: true
           tags: ghcr.io/${{ github.repository_owner }}/recall-api:latest
+
+      # Azure keeps running the old image until it is told to pull again.
+      # Set the AZURE_WEBHOOK_URL repo secret to the App Service webhook URL.
+      - name: Tell Azure to pull the new image
+        env:
+          AZURE_WEBHOOK_URL: ${{ secrets.AZURE_WEBHOOK_URL }}
+        run: |
+          if [ -z "$AZURE_WEBHOOK_URL" ]; then
+            echo "::warning::AZURE_WEBHOOK_URL is not set, so Azure was not updated."
+            exit 0
+          fi
+          curl --fail --silent --show-error --retry 3 -X POST -d '' -o /dev/null "$AZURE_WEBHOOK_URL"
