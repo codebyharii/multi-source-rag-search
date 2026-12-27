@@ -436,10 +436,14 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
       let content = "";
       let citations: Citation[] = [];
       let failed = false;
+      let finished = false;
 
       const fail = (message: string) => {
         failed = true;
-        patchMessage(convId, botId, { streaming: false, content: content || `Sorry, I couldn't complete that. ${message}` });
+        patchMessage(convId, botId, {
+          streaming: false,
+          content: content ? `${content}\n\n(The response was interrupted. Please ask again.)` : `Sorry, I couldn't complete that. ${message}`,
+        });
       };
 
       const activeLocal = localModelRef.current;
@@ -517,6 +521,10 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
             patchMessage(convId, botId, { content });
           },
           onDone: (info) => {
+            finished = true;
+            if (content.includes("enough information in your uploaded documents") && !content.includes("[")) {
+              patchMessage(convId, botId, { citations: undefined });
+            }
             patchMessage(convId, botId, {
               id: info.message_id,
               streaming: false,
@@ -530,6 +538,10 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
         },
         ctrl.signal,
       )
+        .then(() => {
+          // The stream closed with neither `done` nor `error` (server restart, proxy cut).
+          if (!finished && !failed && !ctrl.signal.aborted) fail("The connection was lost.");
+        })
         .catch((e) => {
           if (e instanceof DOMException && e.name === "AbortError") return;
           fail(errMessage(e));

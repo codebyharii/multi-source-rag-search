@@ -37,6 +37,11 @@ class ChatError(Exception):
         self.status_code = status_code
 
 
+def is_refusal(answer: str) -> bool:
+    """True for the grounded "not in your documents" reply that cites nothing."""
+    return "enough information in your uploaded documents" in answer and "[" not in answer
+
+
 async def get_or_create_conversation(
     user_id: str,
     conversation_id: str | None,
@@ -143,15 +148,23 @@ async def stream_ask_response(
     store = vector_store or get_vector_store(settings)
     filter_dict = filters.model_dump(exclude_none=True) if filters else None
     retrieval_start = time.perf_counter()
-    chunks = await hybrid_retrieve(
-        user_id=user_id,
-        query_text=question,
-        db=db,
-        vector_store=store,
-        settings=settings,
-        filters=filter_dict,
-        top_k=settings.retrieval_top_k,
-    )
+    try:
+        chunks = await hybrid_retrieve(
+            user_id=user_id,
+            query_text=question,
+            db=db,
+            vector_store=store,
+            settings=settings,
+            filters=filter_dict,
+            top_k=settings.retrieval_top_k,
+        )
+    except Exception as exc:
+        logger.error("retrieval_failed", error=sanitize_llm_error(exc))
+        yield format_sse_event(
+            "error",
+            {"code": "search_failed", "message": "Search is unavailable right now. Please try again."},
+        )
+        return
     retrieval_ms = int((time.perf_counter() - retrieval_start) * 1000)
 
     citations = build_citation_payloads(chunks)
@@ -228,7 +241,8 @@ async def stream_ask_response(
         conversation_id=conv.id,
         role="assistant",
         content=clean_answer,
-        citations=citations,
+        # A refusal used none of the sources, so don't present them as evidence.
+        citations=[] if is_refusal(clean_answer) else citations,
         usage=usage,
         latency_ms=latency_ms,
     )
