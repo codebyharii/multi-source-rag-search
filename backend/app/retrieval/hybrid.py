@@ -120,7 +120,7 @@ async def with_document_openings(
     filters: dict[str, Any] | None = None,
 ) -> list[RetrievedChunk]:
     """
-    Add the first chunk of the documents in question, ahead of the search hits.
+    Add the first chunk of each document in question, ahead of the search hits.
 
     Title, authors and abstract live there, but that text rarely contains words like
     "author", so neither keyword nor vector search reliably finds it.
@@ -129,9 +129,10 @@ async def with_document_openings(
     single = filters.get("document_id")
     scoped = list(filters.get("document_ids") or ([single] if single else []))
     if not 0 < len(scoped) <= MAX_OPENING_DOCS:
-        # Unscoped (or very broad) question: only the best-matching document.
-        top = chunks[0].metadata.get("document_id") if chunks else None
-        scoped = [top] if top else []
+        # Unscoped question: the best-matching documents, in rank order. Taking only the
+        # top one misses the paper whenever an unrelated file happens to rank first.
+        hit_docs = (c.metadata.get("document_id") for c in chunks)
+        scoped = list(dict.fromkeys(d for d in hit_docs if d))[:MAX_OPENING_DOCS]
     if not scoped:
         return chunks
 

@@ -39,6 +39,25 @@ async def test_opening_chunk_is_added_and_stays_user_scoped() -> None:
             found = await with_document_openings("u1", [hit], db, filters)
             assert [c.vector_id for c in found] == ["v0", "v1"]
 
+        # An unrelated file ranking first must not hide the paper's opening.
+        db.add(
+            Chunk(
+                document_id="d2",
+                user_id="u1",
+                chunk_index=0,
+                text="Job description",
+                token_count=5,
+                page=1,
+                metadata_json={"document_id": "d2"},
+                embedding_model="test",
+                vector_id="w0",
+            )
+        )
+        await db.commit()
+        other = RetrievedChunk("w0", "Job description", 0.9, {"document_id": "d2"})
+        found = await with_document_openings("u1", [other, hit], db)
+        assert sorted(c.vector_id for c in found) == ["v0", "v1", "w0"]
+
         assert await with_document_openings("someone-else", [], db, {"document_id": "d1"}) == []
 
     await engine.dispose()
