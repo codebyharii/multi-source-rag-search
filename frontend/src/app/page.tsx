@@ -1,6 +1,6 @@
 import { BandCta, HeroCta } from "@/components/site/auth-cta";
 import Link from "next/link";
-import { ArrowRight, Check, ChevronDown, Cpu, FileText, Filter, GitMerge, KeyRound, Layers, Lock, Mail, Quote, ShieldCheck, Zap } from "lucide-react";
+import { ArrowRight, Bot, Check, ChevronDown, Cpu, FileText, Filter, GitMerge, KeyRound, Layers, Lock, Mail, Plug, Quote, ShieldCheck, Zap } from "lucide-react";
 import { SiteHeader } from "@/components/site/site-header";
 import { SiteFooter } from "@/components/site/site-footer";
 import { ProductMockup } from "@/components/site/product-mockup";
@@ -17,6 +17,12 @@ const FEATURES = [
   { icon: Filter, title: "Multi-document filters", text: "Narrow by source type, date range, or select multiple specific documents when you want answers only from those files." },
   { icon: Cpu, title: "Connect local models (Ollama)", text: "Switch between Cloud AI and your own local Ollama model right from the chat bar—run Llama, Gemma, or Qwen locally with zero API cost." },
   { icon: Zap, title: "Streaming & smart suggestions", text: "Tokens stream live with source cards, plus dynamic follow-up question suggestions grounded in your selected documents." },
+];
+
+/* Planned, not built. They also fill the last row of the 3-column grid. */
+const COMING_SOON = [
+  { icon: Bot, title: "Agentic search", text: "The assistant will plan for itself: decide when to search, what to search for, and look again if the first try falls short." },
+  { icon: Plug, title: "MCP server", text: "Ask your indexed files and email from Claude Desktop and other AI apps that support the Model Context Protocol." },
 ];
 
 const SECURITY = [
@@ -122,6 +128,19 @@ export default function Landing() {
                 <div className="flex h-10 w-10 items-center justify-center rounded-[10px] bg-primary-soft text-primary-soft-fg transition-transform duration-300 group-hover:-translate-y-1 group-hover:scale-110"><Icon className="h-5 w-5" /></div>
                 <h3 className="mt-5 text-base font-bold">{title}</h3>
                 <p className="mt-2 text-sm leading-relaxed text-muted">{text}</p>
+              </div>
+            ))}
+            {COMING_SOON.map(({ icon: Icon, title, text }, i) => (
+              <div key={title} className={`group relative overflow-hidden bg-primary-soft p-7 ${i === COMING_SOON.length - 1 ? "sm:col-span-2 lg:col-span-1" : ""}`}>
+                <div className="bg-dots pointer-events-none absolute inset-0 opacity-60" aria-hidden />
+                <div className="relative">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="flex h-10 w-10 items-center justify-center rounded-[10px] border border-dashed border-primary bg-surface text-primary transition-transform duration-300 group-hover:-translate-y-1 group-hover:scale-110"><Icon className="h-5 w-5" /></div>
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-primary px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-white"><span className="h-1.5 w-1.5 animate-pulse rounded-full bg-white" />Coming soon</span>
+                  </div>
+                  <h3 className="mt-5 text-base font-bold">{title}</h3>
+                  <p className="mt-2 text-sm leading-relaxed text-muted">{text}</p>
+                </div>
               </div>
             ))}
           </div>
