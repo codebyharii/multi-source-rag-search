@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { LogoutDialog } from "@/components/layout/logout-dialog";
 import { Moon, Sun } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, PageHeader } from "@/components/ui/card";
@@ -25,11 +25,11 @@ function Section({ title, description, children }: { title: string; description:
 }
 
 export default function SettingsPage() {
-  const { user, updateProfile, logout } = useAuth();
+  const { user, updateProfile } = useAuth();
   const { theme, toggle } = useTheme();
   const { conversations, documents } = useData();
   const toast = useToast();
-  const router = useRouter();
+  const [confirmLogout, setConfirmLogout] = useState(false);
   const [name, setName] = useState(user?.name ?? "");
   const email = user?.email ?? "";
 
@@ -97,7 +97,8 @@ export default function SettingsPage() {
       <Card className="grid gap-6 border-danger/30 p-6 md:grid-cols-[1fr_2fr]">
         <div><h2 className="text-base font-bold text-danger">Danger zone</h2><p className="mt-1 text-sm text-muted">Account deletion is not self-serve yet. Email {BRAND.privacyEmail} and we will erase your data.</p></div>
         <div className="flex flex-wrap gap-3">
-          <Button variant="secondary" onClick={async () => { await logout(); router.push("/login"); }}>Sign out</Button>
+          <Button variant="secondary" onClick={() => setConfirmLogout(true)}>Sign out</Button>
+          <LogoutDialog open={confirmLogout} onClose={() => setConfirmLogout(false)} />
           <Button variant="danger" disabled title="Self-serve deletion is not available yet">Delete account</Button>
         </div>
       </Card>

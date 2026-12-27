@@ -6,6 +6,7 @@ import { useCallback, useEffect, useState } from "react";
 import { BarChart3, FileText, LogOut, Menu, MessageSquare, PanelLeftClose, PanelLeftOpen, Plug, Settings, X } from "lucide-react";
 import { Logo } from "@/components/ui/logo";
 import { ThemeToggle } from "./theme-toggle";
+import { LogoutDialog } from "./logout-dialog";
 import { useAuth } from "@/lib/auth";
 import { useData } from "@/lib/data-store";
 import { cn } from "@/lib/cn";
@@ -22,11 +23,12 @@ const COLLAPSED_KEY = "rag-sidebar-collapsed";
 const HISTORY_KEY = "rag-history-hidden";
 
 export function AppShell({ children }: { children: React.ReactNode }) {
-  const { user, loading, logout } = useAuth();
+  const { user, loading } = useAuth();
   const { documents } = useData();
   const pathname = usePathname();
   const router = useRouter();
   const [open, setOpen] = useState(false);
+  const [confirmLogout, setConfirmLogout] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
   const [historyHidden, setHistoryHidden] = useState(false);
 
@@ -129,7 +131,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <p className="truncate text-sm font-medium">{user.name}</p>
             <p className="truncate text-xs text-muted">{user.email}</p>
           </div>
-          <button onClick={() => { logout(); router.push("/login"); }} aria-label="Sign out" className="rounded p-1.5 text-muted hover:bg-surface-2 hover:text-danger">
+          <button onClick={() => setConfirmLogout(true)} aria-label="Sign out" className="rounded p-1.5 text-muted hover:bg-surface-2 hover:text-danger">
             <LogOut className="h-4 w-4" />
           </button>
         </div>
@@ -139,6 +141,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="group/shell flex h-screen overflow-hidden" data-history-hidden={historyHidden || undefined}>
+      <LogoutDialog open={confirmLogout} onClose={() => setConfirmLogout(false)} />
       <aside className={cn("hidden shrink-0 border-r border-border bg-surface transition-[width] duration-200 lg:block", collapsed ? "w-16" : "w-60")}>{sidebar(collapsed)}</aside>
       {open && (
         <div className="fixed inset-0 z-40 lg:hidden">
