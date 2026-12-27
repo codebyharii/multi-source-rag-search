@@ -11,6 +11,7 @@ from httpx import ASGITransport, AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
 from app.core.config import Settings, get_settings
+from app.core.security import create_password_reset_token
 from app.db import Base, get_db
 from app.main import app
 
@@ -179,3 +180,34 @@ async def test_forgot_and_reset_password_flow(client: AsyncClient) -> None:
         json={"email": "resetme@example.com", "password": "newstrongpassword456"},
     )
     assert login_res.status_code == 200
+
+
+@pytest.mark.asyncio
+async def test_remember_me_logout_without_access_token_and_reset(client: AsyncClient) -> None:
+    creds = {"email": "s@example.com", "password": "strongpassword123"}
+    reg = await client.post("/api/v1/auth/register", json=creds)
+    user_id = reg.json()["user"]["id"]
+
+    # Unticked "Keep me signed in": browser-session cookie, and it stays that way on refresh.
+    res = await client.post("/api/v1/auth/login", json={**creds, "remember": False})
+    for response in (res, await client.post("/api/v1/auth/refresh")):
+        cookie = next(
+            c for c in response.headers.get_list("set-cookie") if c.startswith("refresh_token=")
+        )
+        assert "max-age" not in cookie.lower()
+
+    # Logout works from the cookie alone (the access token may already have expired).
+    token = client.cookies["refresh_token"]
+    assert (await client.post("/api/v1/auth/logout")).status_code == 200
+    client.cookies.clear()
+    stale = await client.post("/api/v1/auth/refresh", json={"refresh_token": token})
+    assert stale.status_code == 401
+
+    # A password reset ends every other session.
+    await client.post("/api/v1/auth/login", json=creds)
+    reset = create_password_reset_token(user_id, get_settings())
+    ok = await client.post(
+        "/api/v1/auth/reset-password", json={"token": reset, "new_password": "anotherpassword1"}
+    )
+    assert ok.status_code == 200
+    assert (await client.post("/api/v1/auth/refresh")).status_code == 401

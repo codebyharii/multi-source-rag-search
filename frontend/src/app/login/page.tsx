@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Suspense, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Lock, Mail } from "lucide-react";
 import { AuthLayout } from "@/components/layout/auth-layout";
@@ -10,13 +10,20 @@ import { Input } from "@/components/ui/input";
 import { useAuth } from "@/lib/auth";
 
 function LoginForm() {
-  const { login } = useAuth();
+  const { user, login } = useAuth();
   const router = useRouter();
-  const next = useSearchParams().get("next") ?? "/chat";
+  const requested = useSearchParams().get("next") ?? "";
+  // Same-site paths only: "//evil.com" also starts with "/".
+  const next = /^\/(?![\/\\])/.test(requested) ? requested : "/chat";
+  const [remember, setRemember] = useState(true);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [errors, setErrors] = useState<{ email?: string; password?: string; form?: string }>({});
   const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    if (user) router.replace(next);
+  }, [user, next, router]);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -27,8 +34,8 @@ function LoginForm() {
     if (Object.keys(errs).length) return;
     setLoading(true);
     try {
-      await login(email, password);
-      router.replace(next.startsWith("/") ? next : "/chat");
+      await login(email, password, remember);
+      router.replace(next);
     } catch (err) {
       setErrors({ form: err instanceof Error ? err.message : "Something went wrong." });
       setLoading(false);
@@ -40,7 +47,7 @@ function LoginForm() {
       {errors.form && <div role="alert" className="rounded-[8px] border border-danger/30 bg-danger/10 px-3 py-2 text-sm text-danger">{errors.form}</div>}
       <Input label="Email" type="email" autoComplete="email" placeholder="you@company.com" value={email} onChange={(e) => setEmail(e.target.value)} error={errors.email} icon={<Mail className="h-4 w-4" />} />
       <Input label="Password" type="password" autoComplete="current-password" placeholder="Enter your password" value={password} onChange={(e) => setPassword(e.target.value)} error={errors.password} icon={<Lock className="h-4 w-4" />} labelAction={<Link href="/forgot-password" className="text-xs font-medium text-primary hover:underline">Forgot password?</Link>} />
-      <label className="flex cursor-pointer items-center gap-2 text-sm text-muted"><input type="checkbox" defaultChecked className="h-4 w-4 cursor-pointer rounded border-border accent-[var(--primary)]" />Keep me signed in</label>
+      <label className="flex cursor-pointer items-center gap-2 text-sm text-muted"><input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} className="h-4 w-4 cursor-pointer rounded border-border accent-[var(--primary)]" />Keep me signed in</label>
       <Button type="submit" size="lg" className="w-full" loading={loading}>Sign in</Button>
       <div className="relative py-1 text-center text-xs text-muted">
         <span className="relative z-10 bg-background px-2">or</span>

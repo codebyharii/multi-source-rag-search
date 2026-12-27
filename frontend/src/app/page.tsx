@@ -1,3 +1,4 @@
+import { BandCta, HeroCta } from "@/components/site/auth-cta";
 import Link from "next/link";
 import { ArrowRight, Check, ChevronDown, Cpu, FileText, Filter, GitMerge, KeyRound, Layers, Lock, Mail, Quote, ShieldCheck, Zap } from "lucide-react";
 import { SiteHeader } from "@/components/site/site-header";
@@ -51,8 +52,7 @@ export default function Landing() {
               {BRAND.name} searches your PDFs, Word files and inbox together, then answers in plain language and links every fact to the exact page or message it came from.
             </p>
             <div className="mt-9 flex flex-col items-center justify-center gap-3 sm:flex-row">
-              <Link href="/register" className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-[10px] bg-primary px-7 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-primary-hover sm:w-auto">Start free<ArrowRight className="h-4 w-4" /></Link>
-              <Link href="/login" className="inline-flex h-12 w-full items-center justify-center rounded-[10px] border border-border bg-surface px-7 text-sm font-semibold transition-colors hover:bg-surface-2 sm:w-auto">Sign in</Link>
+              <HeroCta />
             </div>
             <ul className="mt-6 flex flex-wrap justify-center gap-x-6 gap-y-2 text-xs text-muted">
               {["No credit card", "Connect local models (Ollama)", "Setup in under 2 minutes", "Delete your data anytime"].map((t) => <li key={t} className="inline-flex items-center gap-1.5"><Check className="h-3.5 w-3.5 text-success" />{t}</li>)}
@@ -167,7 +167,7 @@ export default function Landing() {
             <div className="relative">
               <h2 className="text-3xl font-extrabold sm:text-4xl">Stop searching. Start asking.</h2>
               <p className="mx-auto mt-3 max-w-md text-slate-300">Create a free account and get your first cited answer in under two minutes.</p>
-              <Link href="/register" className="mt-8 inline-flex h-12 items-center gap-2 rounded-[10px] bg-primary px-7 text-sm font-semibold text-white transition-colors hover:bg-primary-hover">Get started free<ArrowRight className="h-4 w-4" /></Link>
+              <BandCta />
             </div>
           </div>
         </section>

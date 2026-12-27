@@ -7,7 +7,7 @@ from datetime import datetime, timedelta, timezone
 
 import jwt
 import structlog
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import Settings
@@ -229,4 +229,10 @@ async def reset_user_password(
         raise AuthError("User not found", status_code=404)
 
     user.password_hash = hash_password(new_password)
+    # A reset often means the account was compromised: sign out every existing session.
+    await db.execute(
+        update(RefreshToken)
+        .where(RefreshToken.user_id == user.id, RefreshToken.revoked_at.is_(None))
+        .values(revoked_at=datetime.now(timezone.utc))
+    )
     await db.commit()

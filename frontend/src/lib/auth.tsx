@@ -7,7 +7,7 @@ import type { User } from "./types";
 interface AuthCtx {
   user: User | null;
   loading: boolean;
-  login: (email: string, password: string) => Promise<void>;
+  login: (email: string, password: string, remember?: boolean) => Promise<void>;
   register: (name: string, email: string, password: string) => Promise<void>;
   logout: () => Promise<void>;
   updateProfile: (patch: Partial<Pick<User, "name" | "email">>) => void;
@@ -15,6 +15,15 @@ interface AuthCtx {
 
 const Ctx = createContext<AuthCtx | null>(null);
 const NAMES_KEY = "rag-profile-names";
+const CHANNEL = "rag-auth";
+
+/** Tell the other open tabs that someone signed in or out. */
+function announce(event: "login" | "logout") {
+  if (typeof BroadcastChannel === "undefined") return;
+  const channel = new BroadcastChannel(CHANNEL);
+  channel.postMessage(event);
+  channel.close();
+}
 
 /** The API has no display-name field yet, so names are kept per email on this device. */
 function readNames(): Record<string, string> {
@@ -59,6 +68,22 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   useEffect(() => {
+    if (typeof BroadcastChannel === "undefined") return;
+    const channel = new BroadcastChannel(CHANNEL);
+    channel.onmessage = async (e: MessageEvent<"login" | "logout">) => {
+      // Drop the old token first: the other tab may have switched accounts.
+      setAccessToken(null);
+      if (e.data === "logout") return setUser(null);
+      try {
+        if (await refreshSession()) setUser(toUser(await api<ApiUser>("/auth/me")));
+      } catch {
+        /* keep the current state; the next request will settle it */
+      }
+    };
+    return () => channel.close();
+  }, []);
+
+  useEffect(() => {
     setSessionExpiredHandler(() => setUser(null));
     return () => setSessionExpiredHandler(null);
   }, []);
@@ -66,10 +91,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const finish = (res: ApiAuthResponse) => {
     setAccessToken(res.access_token);
     setUser(toUser(res.user));
+    announce("login");
   };
 
-  const login = useCallback(async (email: string, password: string) => {
-    finish(await api<ApiAuthResponse>("/auth/login", { method: "POST", json: { email, password } }));
+  const login = useCallback(async (email: string, password: string, remember = true) => {
+    finish(await api<ApiAuthResponse>("/auth/login", { method: "POST", json: { email, password, remember } }));
   }, []);
 
   const register = useCallback(async (name: string, email: string, password: string) => {
@@ -85,6 +111,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
     setAccessToken(null);
     setUser(null);
+    announce("logout");
   }, []);
 
   const updateProfile = useCallback((patch: Partial<Pick<User, "name" | "email">>) => {

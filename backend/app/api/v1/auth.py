@@ -38,9 +38,13 @@ from app.services.auth_service import (
 router = APIRouter(prefix="/auth", tags=["auth"])
 
 REFRESH_COOKIE_NAME = "refresh_token"
+# Present when the user unticked "Keep me signed in": cookies then end with the browser session.
+SESSION_ONLY_COOKIE_NAME = "session_only"
 
 
-def _set_refresh_cookie(response: Response, raw_token: str, settings: Settings) -> None:
+def _set_refresh_cookie(
+    response: Response, raw_token: str, settings: Settings, remember: bool = True
+) -> None:
     """Attach the rotating refresh token as an httpOnly SameSite cookie."""
     response.set_cookie(
         key=REFRESH_COOKIE_NAME,
@@ -48,9 +52,20 @@ def _set_refresh_cookie(response: Response, raw_token: str, settings: Settings) 
         httponly=True,
         secure=settings.cookie_secure,
         samesite="none" if settings.cookie_secure else "lax",
-        max_age=settings.refresh_token_expire_days * 24 * 60 * 60,
+        max_age=settings.refresh_token_expire_days * 24 * 60 * 60 if remember else None,
         path="/api/v1/auth",
     )
+    if remember:
+        response.delete_cookie(key=SESSION_ONLY_COOKIE_NAME, path="/api/v1/auth")
+    else:
+        response.set_cookie(
+            key=SESSION_ONLY_COOKIE_NAME,
+            value="1",
+            httponly=True,
+            secure=settings.cookie_secure,
+            samesite="none" if settings.cookie_secure else "lax",
+            path="/api/v1/auth",
+        )
 
 
 def _clear_refresh_cookie(response: Response, settings: Settings) -> None:
@@ -111,7 +126,7 @@ async def login(
     except AuthError as err:
         raise HTTPException(status_code=err.status_code, detail=err.message) from err
 
-    _set_refresh_cookie(response, raw_refresh, settings)
+    _set_refresh_cookie(response, raw_refresh, settings, payload.remember)
     return AuthTokenResponse(
         access_token=access_token,
         expires_in=settings.access_token_expire_minutes * 60,
@@ -124,6 +139,7 @@ async def refresh(
     response: Response,
     payload:Optional[ RefreshRequest ] = None,
     refresh_cookie:Optional[ str ] = Cookie(default=None, alias=REFRESH_COOKIE_NAME),
+    session_only: Optional[str] = Cookie(default=None, alias=SESSION_ONLY_COOKIE_NAME),
     db: AsyncSession = Depends(get_db),
     settings: Settings = Depends(get_settings),
 ) -> AuthTokenResponse:
@@ -145,7 +161,7 @@ async def refresh(
         _clear_refresh_cookie(response, settings)
         raise HTTPException(status_code=err.status_code, detail=err.message) from err
 
-    _set_refresh_cookie(response, new_raw_refresh, settings)
+    _set_refresh_cookie(response, new_raw_refresh, settings, remember=session_only is None)
     return AuthTokenResponse(
         access_token=access_token,
         expires_in=settings.access_token_expire_minutes * 60,
@@ -157,7 +173,6 @@ async def refresh(
 async def logout(
     response: Response,
     refresh_cookie:Optional[ str ] = Cookie(default=None, alias=REFRESH_COOKIE_NAME),
-    _current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
     settings: Settings = Depends(get_settings),
 ) -> dict[str, str]:

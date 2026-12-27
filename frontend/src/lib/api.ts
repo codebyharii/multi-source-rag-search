@@ -12,6 +12,8 @@ const API = `${API_BASE}/api/v1`;
 let accessToken: string | null = null;
 let refreshing: Promise<boolean> | null = null;
 let onSessionExpired: (() => void) | null = null;
+/** True only when the server rejected the cookie, not when it was unreachable. */
+let sessionRejected = false;
 
 export function setAccessToken(token: string | null) {
   accessToken = token;
@@ -58,19 +60,27 @@ function networkError(): ApiError {
 /** Exchange the refresh cookie for a new access token. Returns true on success. */
 export function refreshSession(): Promise<boolean> {
   if (!refreshing) {
-    refreshing = (async () => {
+    const exchange = async () => {
       try {
         const res = await fetch(`${API}/auth/refresh`, { method: "POST", credentials: "include" });
+        sessionRejected = res.status === 401;
         if (!res.ok) return false;
         const data = (await res.json()) as { access_token: string };
         accessToken = data.access_token;
         return true;
       } catch {
+        sessionRejected = false;
         return false;
-      } finally {
-        setTimeout(() => (refreshing = null), 0);
       }
-    })();
+    };
+    // The refresh token is single-use, so tabs must take turns or all but one get signed out.
+    refreshing = Promise.resolve(
+      typeof navigator !== "undefined" && navigator.locks
+        ? navigator.locks.request("rag-auth-refresh", exchange)
+        : exchange(),
+    ).finally(() => {
+      setTimeout(() => (refreshing = null), 0);
+    });
   }
   return refreshing;
 }
@@ -87,8 +97,10 @@ async function request(path: string, init: RequestInit = {}, retry = true): Prom
   }
   if (res.status === 401 && retry && !path.startsWith("/auth/")) {
     if (await refreshSession()) return request(path, init, false);
-    accessToken = null;
-    onSessionExpired?.();
+    if (sessionRejected) {
+      accessToken = null;
+      onSessionExpired?.();
+    }
   }
   if (!res.ok) throw await toApiError(res);
   return res;

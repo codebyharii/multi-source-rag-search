@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Logo } from "@/components/ui/logo";
+import { HeaderCta } from "@/components/site/auth-cta";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
 
 const LINKS = [
@@ -21,8 +22,7 @@ export function SiteHeader() {
         </nav>
         <div className="flex items-center gap-1.5 sm:gap-2">
           <ThemeToggle />
-          <Link href="/login" className="rounded-[8px] px-3 py-2 text-sm font-medium transition-colors hover:bg-surface-2">Sign in</Link>
-          <Link href="/register" className="rounded-[8px] bg-primary px-4 py-2 text-sm font-medium text-white shadow-sm transition-colors hover:bg-primary-hover">Get started</Link>
+          <HeaderCta />
         </div>
       </div>
     </header>

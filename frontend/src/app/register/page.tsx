@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Lock, Mail, User } from "lucide-react";
 import { AuthLayout } from "@/components/layout/auth-layout";
@@ -20,7 +20,7 @@ function strength(pw: string): number {
 }
 
 export default function RegisterPage() {
-  const { register } = useAuth();
+  const { user, register } = useAuth();
   const router = useRouter();
   const [form, setForm] = useState({ name: "", email: "", password: "", confirm: "" });
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -28,6 +28,10 @@ export default function RegisterPage() {
   const [agree, setAgree] = useState(false);
   const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement>) => setForm((f) => ({ ...f, [k]: e.target.value }));
   const s = strength(form.password);
+
+  useEffect(() => {
+    if (user) router.replace("/chat");
+  }, [user, router]);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
