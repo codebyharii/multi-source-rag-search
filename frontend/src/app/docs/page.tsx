@@ -3,14 +3,38 @@ import { SiteHeader } from "@/components/site/site-header";
 import { SiteFooter } from "@/components/site/site-footer";
 import { DocsFlow } from "@/components/site/docs-flow";
 import { PrintButton } from "@/components/site/print-button";
+import { DocsToc, type Phase } from "@/components/site/docs-toc";
+import { Reveal } from "@/components/site/reveal";
 import { StepBody, VideoLink } from "@/components/site/step-body";
 import { ASK_FLOW, BACKGROUND_VIDEOS, REPO, TABLES, TOPICS, UPCOMING, UPLOAD_FLOW, type Step } from "@/lib/docs-content";
 
 export const metadata: Metadata = { title: "Developer docs", description: "How the project works end to end: flows, database, AI pipeline and the reasons behind them." };
 
-const TOC = [
-  ["overview", "What it is"], ["flow", "Interactive flow"], ["example", "One question, start to end"], ["upload", "Upload pipeline"], ["ask", "Answer pipeline"], ["system", "Other parts"], ["database", "Database"], ["run", "Run it yourself"], ["upcoming", "Upcoming"],
+const PHASES: Phase[] = [
+  { id: "phase-1", title: "Understand", sections: [{ id: "overview", title: "What it is" }, { id: "flow", title: "Interactive flow" }, { id: "example", title: "One question" }] },
+  { id: "phase-2", title: "Upload", sections: [{ id: "upload", title: "Upload pipeline" }] },
+  { id: "phase-3", title: "Answer", sections: [{ id: "ask", title: "Answer pipeline" }] },
+  { id: "phase-4", title: "Behind the scenes", sections: [{ id: "system", title: "Other parts" }, { id: "database", title: "Database" }] },
+  { id: "phase-5", title: "Run and next", sections: [{ id: "run", title: "Run it yourself" }, { id: "upcoming", title: "Upcoming" }] },
 ];
+
+/** A titled block that ends with a dark rule, so it is obvious where one phase stops. */
+function PhaseBlock({ n, children }: { n: number; children: React.ReactNode }) {
+  const phase = PHASES[n - 1]!;
+  return (
+    <div id={phase.id} className="scroll-mt-20">
+      <Reveal pop className="mb-8">
+        <p className="inline-flex items-center gap-2 rounded-full bg-foreground px-4 py-1.5 text-xs font-bold uppercase tracking-wider text-background">Phase {n} · {phase.title}</p>
+      </Reveal>
+      <div className="space-y-14">{children}</div>
+      <div aria-hidden className="mt-14 flex items-center gap-3">
+        <span className="h-[3px] flex-1 rounded-full bg-foreground/80" />
+        <span className="font-mono text-[11px] font-semibold uppercase tracking-wider text-muted">End of phase {n}</span>
+        <span className="h-[3px] flex-1 rounded-full bg-foreground/80" />
+      </div>
+    </div>
+  );
+}
 
 const EXAMPLE = [
   "You upload paper.pdf. It is parsed, cut into pieces and indexed. Its status turns ready.",
@@ -31,10 +55,12 @@ function Steps({ steps }: { steps: Step[] }) {
   return (
     <div className="mt-5 space-y-4">
       {steps.map((s, i) => (
-        <article key={s.id} className="print-keep rounded-[12px] border border-border bg-surface p-5">
+        <Reveal key={s.id} pop>
+        <article className="print-keep rounded-[12px] border border-border bg-surface p-5 transition-all duration-300 hover:-translate-y-0.5 hover:border-primary/50 hover:shadow-lg hover:shadow-primary/10">
           <h3 className="mb-4 text-base font-bold">{i + 1}. {s.title} <span className="font-normal text-muted">· {s.short}</span></h3>
           <StepBody step={s} />
         </article>
+        </Reveal>
       ))}
     </div>
   );
@@ -55,14 +81,13 @@ export default function DocsPage() {
           </div>
         </header>
 
-        <div className="mt-10 grid gap-10 lg:grid-cols-[200px_minmax(0,1fr)] print:block">
+        <div className="mt-10 grid gap-10 lg:grid-cols-[220px_minmax(0,1fr)] print:block">
           <nav data-noprint aria-label="On this page" className="hidden lg:block">
-            <ul className="sticky top-24 space-y-2 text-sm">
-              {TOC.map(([id, label]) => <li key={id}><a href={`#${id}`} className="text-muted hover:text-primary">{label}</a></li>)}
-            </ul>
+            <DocsToc phases={PHASES} />
           </nav>
 
           <div className="space-y-14">
+            <PhaseBlock n={1}>
             <section>
               <H2 id="overview">What it is</H2>
               <ul className="mt-4 list-disc space-y-1.5 pl-5 text-sm">
@@ -85,8 +110,17 @@ export default function DocsPage() {
               <ol className="mt-4 list-decimal space-y-1.5 pl-5 text-sm">{EXAMPLE.map((e) => <li key={e}>{e}</li>)}</ol>
             </section>
 
+            </PhaseBlock>
+
+            <PhaseBlock n={2}>
             <section><H2 id="upload">Upload pipeline</H2><Steps steps={UPLOAD_FLOW} /></section>
+            </PhaseBlock>
+
+            <PhaseBlock n={3}>
             <section><H2 id="ask">Answer pipeline</H2><Steps steps={ASK_FLOW} /></section>
+            </PhaseBlock>
+
+            <PhaseBlock n={4}>
             <section><H2 id="system">Other parts</H2><Steps steps={TOPICS} /></section>
 
             <section>
@@ -100,6 +134,9 @@ export default function DocsPage() {
               </div>
             </section>
 
+            </PhaseBlock>
+
+            <PhaseBlock n={5}>
             <section>
               <H2 id="run">Run it yourself</H2>
               <ul className="mt-4 list-disc space-y-1.5 pl-5 text-sm">
@@ -122,6 +159,7 @@ export default function DocsPage() {
                 ))}
               </div>
             </section>
+            </PhaseBlock>
           </div>
         </div>
       </main>

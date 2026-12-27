@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { cn } from "@/lib/cn";
 
 /** Fades content up the first time it scrolls into view. Visible by default, so nothing is lost without JS. */
-export function Reveal({ children, className, delay = 0 }: { children: ReactNode; className?: string; delay?: number }) {
+export function Reveal({ children, className, delay = 0, pop = false }: { children: ReactNode; className?: string; delay?: number; pop?: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
   const [state, setState] = useState<"idle" | "waiting" | "shown">("idle");
 
@@ -30,7 +30,7 @@ export function Reveal({ children, className, delay = 0 }: { children: ReactNode
     <div
       ref={ref}
       style={state === "shown" ? { animationDelay: `${delay}ms` } : undefined}
-      className={cn(className, state === "waiting" && "opacity-0", state === "shown" && "animate-reveal")}
+      className={cn(className, state === "waiting" && "opacity-0", state === "shown" && (pop ? "animate-pop" : "animate-reveal"))}
     >
       {children}
     </div>

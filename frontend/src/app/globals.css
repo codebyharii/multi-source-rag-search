@@ -116,6 +116,8 @@ h4 {
 /* A small press, so every click is felt */
 a, button { -webkit-tap-highlight-color: transparent; }
 button:active:not(:disabled), a[href]:active { transform: scale(0.98); }
+.animate-pop { animation: pop 0.5s cubic-bezier(0.2, 1.4, 0.4, 1) both; }
+@keyframes pop { from { opacity: 0; transform: scale(0.94) translateY(14px); } to { opacity: 1; transform: none; } }
 .animate-fade-up { animation: fade-up 0.2s ease-out both; }
 .animate-slide-in { animation: slide-in-right 0.2s ease-out both; }
 .skeleton {
@@ -164,7 +166,8 @@ html { scroll-behavior: smooth; }
 @media print {
   :root, .dark { --background: #ffffff; --surface: #ffffff; --surface-2: #f1f5f9; --foreground: #181818; --muted: #475569; --border: #cbd5e1; }
   [data-noprint], [data-noprint] *, .fixed { display: none !important; }
-  .animate-page, .animate-reveal { animation: none !important; }
+  .animate-page, .animate-reveal, .animate-pop { animation: none !important; }
+  main .opacity-0 { opacity: 1 !important; }
   .print-keep { break-inside: avoid; }
   a[data-video]::after { content: " " attr(href); font-weight: 400; font-size: 10px; word-break: break-all; }
 }
