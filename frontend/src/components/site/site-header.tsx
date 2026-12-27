@@ -2,12 +2,14 @@ import Link from "next/link";
 import { Logo } from "@/components/ui/logo";
 import { HeaderCta } from "@/components/site/auth-cta";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
+import { NavLink } from "@/components/site/nav-link";
 
 const LINKS = [
   { href: "/#features", label: "Features" },
-  { href: "/#how", label: "How it works" },
-  { href: "/#security", label: "Security" },
-  { href: "/#faq", label: "FAQ" },
+  { href: "/how-it-works", label: "How it works" },
+  { href: "/use-cases", label: "Use cases" },
+  { href: "/security", label: "Security" },
+  { href: "/help", label: "Help" },
 ];
 
 export function SiteHeader() {
@@ -17,7 +19,7 @@ export function SiteHeader() {
         <Link href="/" aria-label="Home"><Logo /></Link>
         <nav aria-label="Primary" className="hidden items-center gap-1 md:flex">
           {LINKS.map((l) => (
-            <Link key={l.href} href={l.href} className="rounded-[8px] px-3 py-2 text-sm text-muted transition-colors hover:text-foreground">{l.label}</Link>
+            <NavLink key={l.href} href={l.href} label={l.label} />
           ))}
         </nav>
         <div className="flex items-center gap-1.5 sm:gap-2">

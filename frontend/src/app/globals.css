@@ -108,6 +108,14 @@ h4 {
   to { opacity: 1; transform: translateY(0); }
 }
 .animate-reveal { animation: reveal 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+.animate-page { animation: page-in 0.3s ease-out; }
+@keyframes page-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes route-grow { from { width: 0; } 30% { width: 55%; } to { width: 90%; } }
+.route-bar { height: 100%; width: 90%; background: var(--primary); box-shadow: 0 0 10px var(--primary); animation: route-grow 4s cubic-bezier(0.1, 0.7, 0.2, 1); }
+.route-bar-done { width: 100%; animation: none; opacity: 0; transition: width 0.2s ease-out, opacity 0.2s ease-out 0.15s; }
+/* A small press, so every click is felt */
+a, button { -webkit-tap-highlight-color: transparent; }
+button:active:not(:disabled), a[href]:active { transform: scale(0.98); }
 .animate-fade-up { animation: fade-up 0.2s ease-out both; }
 .animate-slide-in { animation: slide-in-right 0.2s ease-out both; }
 .skeleton {

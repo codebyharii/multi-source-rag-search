@@ -5,6 +5,7 @@ import { ThemeProvider } from "@/lib/theme";
 import { ToastProvider } from "@/lib/toast";
 import { BRAND } from "@/lib/brand";
 import { CookieConsent } from "@/components/site/cookie-consent";
+import { RouteProgress } from "@/components/site/route-progress";
 
 export const metadata: Metadata = {
   title: { default: `${BRAND.name} — Multi-source RAG search`, template: `%s · ${BRAND.name}` },
@@ -23,6 +24,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         />
       </head>
       <body className="min-h-screen antialiased">
+        <RouteProgress />
         <ThemeProvider>
           <ToastProvider>
             <AuthProvider>{children}</AuthProvider>
