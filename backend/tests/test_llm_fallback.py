@@ -71,7 +71,8 @@ class _Scripted(LLMClient):
 
 def _http(status: int) -> httpx.HTTPStatusError:
     request = httpx.Request("POST", "https://llm.test")
-    return httpx.HTTPStatusError(str(status), request=request, response=httpx.Response(status, request=request))
+    response = httpx.Response(status, request=request)
+    return httpx.HTTPStatusError(str(status), request=request, response=response)
 
 
 async def _run(*clients: LLMClient) -> str:
@@ -121,7 +122,12 @@ async def test_no_provider_switch_after_first_token() -> None:
 
 
 def test_explicit_cloud_provider_keeps_backups_and_ollama_stays_local() -> None:
-    keys = {"groq_api_key": "g", "gemini_api_key": "m", "openrouter_api_key": "", "app_env": "production"}
+    keys = {
+        "groq_api_key": "g",
+        "gemini_api_key": "m",
+        "openrouter_api_key": "",
+        "app_env": "production",
+    }
     chain = get_llm_client(Settings(llm_provider="gemini", **keys))
     assert [type(c) for c in chain._clients] == [GeminiLLMClient, GroqLLMClient]
     local = get_llm_client(Settings(llm_provider="ollama", **keys))

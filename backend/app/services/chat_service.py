@@ -162,7 +162,10 @@ async def stream_ask_response(
         logger.error("retrieval_failed", error=sanitize_llm_error(exc))
         yield format_sse_event(
             "error",
-            {"code": "search_failed", "message": "Search is unavailable right now. Please try again."},
+            {
+                "code": "search_failed",
+                "message": "Search is unavailable right now. Please try again.",
+            },
         )
         return
     retrieval_ms = int((time.perf_counter() - retrieval_start) * 1000)
