@@ -4,6 +4,8 @@ import { ArrowRight, Check, ChevronDown, Cpu, FileText, Filter, GitMerge, KeyRou
 import { SiteHeader } from "@/components/site/site-header";
 import { SiteFooter } from "@/components/site/site-footer";
 import { ProductMockup } from "@/components/site/product-mockup";
+import { LiveDemo } from "@/components/site/live-demo";
+import { Reveal } from "@/components/site/reveal";
 import { RagFlowDiagram } from "@/components/site/rag-flow-diagram";
 import { BRAND } from "@/lib/brand";
 
@@ -81,7 +83,7 @@ export default function Landing() {
                 return (
                   <div
                     key={label as string}
-                    className="flex flex-col items-center justify-center gap-4 rounded-[14px] border border-border bg-background/60 px-6 py-8 transition-colors hover:border-primary/40 hover:bg-surface"
+                    className="flex flex-col items-center justify-center gap-4 rounded-[14px] border border-border bg-background/60 px-6 py-8 transition-all duration-300 hover:-translate-y-1 hover:border-primary/40 hover:bg-surface hover:shadow-lg hover:shadow-primary/10"
                   >
                     <span className="flex h-14 w-14 items-center justify-center rounded-full border border-primary/20 bg-primary-soft/60 text-primary">
                       <I className="h-6 w-6" />
@@ -96,17 +98,28 @@ export default function Landing() {
           </div>
         </section>
 
+        {/* Live demo */}
+        <section aria-labelledby="demo-title" className="mx-auto max-w-6xl px-5 pt-24">
+          <Reveal className="text-center">
+            <p className="text-sm font-semibold text-primary">See it work</p>
+            <h2 id="demo-title" className="mt-2 text-3xl font-extrabold sm:text-4xl">Ask once, watch the answer come with proof</h2>
+          </Reveal>
+          <Reveal className="mt-10" delay={100}>
+            <LiveDemo />
+          </Reveal>
+        </section>
+
         {/* Features */}
         <section id="features" className="mx-auto max-w-6xl scroll-mt-20 px-5 py-24">
-          <div className="max-w-2xl">
+          <Reveal className="max-w-2xl">
             <p className="text-sm font-semibold text-primary">Features</p>
             <h2 className="mt-2 text-3xl font-extrabold sm:text-4xl">A retrieval pipeline you can actually trust</h2>
             <p className="mt-3 text-muted">Not a chatbot wrapper. Each stage is measurable and replaceable.</p>
-          </div>
+          </Reveal>
           <div className="mt-12 grid gap-px overflow-hidden rounded-[14px] border border-border bg-border sm:grid-cols-2 lg:grid-cols-3">
             {FEATURES.map(({ icon: Icon, title, text }) => (
-              <div key={title} className="bg-surface p-7 transition-colors hover:bg-surface-2">
-                <div className="flex h-10 w-10 items-center justify-center rounded-[10px] bg-primary-soft text-primary-soft-fg"><Icon className="h-5 w-5" /></div>
+              <div key={title} className="group bg-surface p-7 transition-colors hover:bg-surface-2">
+                <div className="flex h-10 w-10 items-center justify-center rounded-[10px] bg-primary-soft text-primary-soft-fg transition-transform duration-300 group-hover:-translate-y-1 group-hover:scale-110"><Icon className="h-5 w-5" /></div>
                 <h3 className="mt-5 text-base font-bold">{title}</h3>
                 <p className="mt-2 text-sm leading-relaxed text-muted">{text}</p>
               </div>
@@ -132,11 +145,13 @@ export default function Landing() {
               <p className="mt-3 text-muted">Private by default. We built access control into retrieval itself, not just the UI. Read how we handle data in our <Link href="/privacy" className="font-medium text-primary hover:underline">Privacy Policy</Link>.</p>
             </div>
             <div className="space-y-3">
-              {SECURITY.map(({ icon: Icon, title, text }) => (
-                <div key={title} className="flex gap-4 rounded-[12px] border border-border bg-surface p-5">
+              {SECURITY.map(({ icon: Icon, title, text }, i) => (
+                <Reveal key={title} delay={i * 120}>
+                <div className="flex gap-4 rounded-[12px] border border-border bg-surface p-5">
                   <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] bg-primary-soft text-primary-soft-fg"><Icon className="h-5 w-5" /></div>
                   <div><h3 className="text-base font-bold">{title}</h3><p className="mt-1 text-sm text-muted">{text}</p></div>
                 </div>
+                </Reveal>
               ))}
             </div>
           </div>

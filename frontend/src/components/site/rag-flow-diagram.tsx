@@ -247,17 +247,20 @@ export function RagFlowDiagram() {
   const [showDetails, setShowDetails] = useState(false);
   const [wires, setWires] = useState<WirePath[]>([]);
 
+  const [hovering, setHovering] = useState(false);
+
   const canvasRef = useRef<HTMLDivElement>(null);
   const nodeRefs = useRef<Record<string, HTMLDivElement | null>>({});
 
   useEffect(() => {
-    if (!playing) return;
+    // Hold still under the pointer so the text can be read, selected and copied.
+    if (!playing || hovering) return;
     const ms = stage === STAGES.length - 1 ? 3200 : 1850;
     const timer = setTimeout(() => {
       setStage((s) => (s + 1) % STAGES.length);
     }, ms);
     return () => clearTimeout(timer);
-  }, [playing, stage]);
+  }, [playing, hovering, stage]);
 
   const recomputeWires = useCallback(() => {
     const canvas = canvasRef.current;
@@ -328,17 +331,16 @@ export function RagFlowDiagram() {
     const hot = node.hotStages.includes(stage);
     const Icon = node.icon;
 
-    const baseClasses =
-      node.variant === "engine" || node.variant === "output"
+    // Solid colour marks only the active step; every other card stays dark-on-white and readable.
+    const solid = node.variant === "engine" || node.variant === "output";
+    const active = revealed && hot;
+    const baseClasses = !active
+      ? "bg-surface text-foreground border-border"
+      : solid
         ? "bg-primary text-white border-primary"
-        : node.variant === "ai"
-          ? "bg-primary-soft text-primary-soft-fg border-primary/45"
-          : "bg-surface text-foreground border-border";
+        : "bg-primary-soft text-primary-soft-fg border-primary";
 
-    const badgeClasses =
-      node.variant === "engine" || node.variant === "output"
-        ? "bg-white/20 text-white"
-        : "bg-primary/10 text-primary";
+    const badgeClasses = active && solid ? "bg-white/20 text-white" : "bg-primary/10 text-primary";
 
     return (
       <div
@@ -350,9 +352,8 @@ export function RagFlowDiagram() {
         className={cn(
           "relative rounded-[10px] border px-3 py-2.5 transition-all duration-500",
           baseClasses,
-          !revealed && "pointer-events-none translate-y-1 opacity-15 grayscale",
-          revealed && hot && "opacity-100 ring-2 ring-primary/25 shadow-md",
-          revealed && !hot && "opacity-35",
+          !revealed && "translate-y-1 opacity-75",
+          active && "-translate-y-0.5 shadow-lg shadow-primary/25 ring-2 ring-primary/25",
         )}
       >
         <div className="flex items-center justify-between gap-2">
@@ -456,6 +457,8 @@ export function RagFlowDiagram() {
       {/* Main Architecture Canvas */}
       <div
         ref={canvasRef}
+        onPointerEnter={(e) => e.pointerType === "mouse" && setHovering(true)}
+        onPointerLeave={() => setHovering(false)}
         className="relative mt-6 grid gap-4 lg:grid-cols-[170px_1fr]"
       >
         {/* Dynamic SVG Wire Overlay (Desktop) */}
@@ -513,6 +516,14 @@ export function RagFlowDiagram() {
               </path>
             ) : null,
           )}
+          {/* A dot travels along each active wire */}
+          {wires.map((w) =>
+            w.visible && w.hot ? (
+              <circle key={`dot-${w.key}`} r="3.5" className="fill-primary motion-reduce:hidden">
+                <animateMotion path={w.d} dur="1.2s" repeatCount="indefinite" />
+              </circle>
+            ) : null,
+          )}
         </svg>
 
         {/* Left External Column: YOUR SOURCES */}
@@ -558,7 +569,7 @@ export function RagFlowDiagram() {
           <div
             className={cn(
               "mt-4 flex flex-wrap items-center justify-between gap-2 rounded-[10px] border border-dashed border-border bg-background/90 px-3.5 py-2.5 transition-all duration-500",
-              stage >= 4 ? "opacity-100" : "opacity-35",
+              stage >= 4 ? "opacity-100" : "opacity-60",
             )}
           >
             <span className="font-mono text-[10px] font-semibold uppercase tracking-wider text-muted">
