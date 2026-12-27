@@ -100,6 +100,18 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           );
         })}
       </nav>
+      <div className="hidden px-3 pb-2 lg:block">
+        <button
+          type="button"
+          onClick={toggleCollapsed}
+          aria-label={compact ? "Expand sidebar" : "Collapse sidebar"}
+          title={`${compact ? "Expand" : "Collapse"} sidebar (⌘B / Ctrl+B)`}
+          className={cn("flex h-9 w-full cursor-pointer items-center gap-3 rounded-[8px] px-3 text-sm font-medium text-muted transition-colors hover:bg-surface-2 hover:text-foreground", compact && "justify-center px-0")}
+        >
+          {compact ? <PanelLeftOpen className="h-4 w-4 shrink-0" /> : <PanelLeftClose className="h-4 w-4 shrink-0" />}
+          {!compact && "Collapse"}
+        </button>
+      </div>
       <div className="border-t border-border p-3">
         <div className={cn("flex items-center gap-3 rounded-[8px] py-2", compact ? "flex-col" : "px-2")}>
           <div title={compact ? user.email : undefined} className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-bold text-white">{initials}</div>
