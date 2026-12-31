@@ -70,7 +70,7 @@ export const UPLOAD_FLOW: Step[] = [
 export const ASK_FLOW: Step[] = [
   {
     id: "ask", title: "Your question", short: "Sent from the chat box",
-    what: ["The browser calls POST /api/v1/ask with the question and filters.", "Filters: source type, date, chosen or attached documents."],
+    what: ["The browser calls POST /api/v1/ask with the question and filters.", "You choose 1 to 3 documents (or attach them) before asking. Source type and date filters narrow them further."],
     why: ["Filters narrow the search before ranking, which gives better evidence."],
     where: ["frontend/src/components/chat/chat-view.tsx", "frontend/src/lib/api.ts"],
     videos: [V.next],

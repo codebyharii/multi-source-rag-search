@@ -3,9 +3,9 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { FileSearch, Mail, ShieldCheck, Sparkles } from "lucide-react";
+import { CheckCircle2, FileText, Sparkles } from "lucide-react";
 import { Composer } from "./composer";
-import { defaultFilters } from "./filter-bar";
+import { MAX_DOCS, defaultFilters } from "./filter-bar";
 import { MessageBubble } from "./message";
 import { SourcePanel } from "./source-panel";
 import { Button } from "@/components/ui/button";
@@ -13,24 +13,24 @@ import { fetchQuestionSuggestions, fetchUsage } from "@/lib/api";
 import { useData } from "@/lib/data-store";
 import type { Citation, Filters, MessageAttachment } from "@/lib/types";
 
-const SUGGESTIONS = [
-  { icon: FileSearch, text: "What is our refund window?" },
-  { icon: ShieldCheck, text: "How is customer data encrypted?" },
-  { icon: Mail, text: "Which invoice is overdue?" },
-  { icon: Sparkles, text: "What is planned for Q3?" },
-];
-
 export function ChatView({ conversationId }: { conversationId: string | null }) {
   const router = useRouter();
   const { ready, documents, conversations, createConversation, loadConversation, sendMessage, stopGeneration, setFeedback, isGenerating } = useData();
   const [filters, setFilters] = useState<Filters>(defaultFilters);
-  // The page remounts when a new chat gets its address, so remember the Agentic switch.
+  // The page remounts when a new chat gets its address, so remember the choices.
   useEffect(() => {
-    if (window.sessionStorage.getItem("recall-agentic") === "1") setFilters((f) => ({ ...f, agentic: true }));
+    const agentic = window.sessionStorage.getItem("recall-agentic") === "1";
+    const docIds = (window.sessionStorage.getItem("recall-docs") ?? "").split(",").filter(Boolean).slice(0, MAX_DOCS);
+    setFilters((f) => ({ ...f, agentic, docIds: docIds.length ? docIds : f.docIds }));
   }, []);
+  const updateFilters = (f: Filters) => {
+    window.sessionStorage.setItem("recall-agentic", f.agentic ? "1" : "0");
+    window.sessionStorage.setItem("recall-docs", f.docIds.join(","));
+    setFilters(f);
+  };
   const [citation, setCitation] = useState<Citation | null>(null);
   const [suggestions, setSuggestions] = useState<string[]>([]);
-  const [usage, setUsage] = useState<{ limit: number | null; remaining: number | null }>({ limit: null, remaining: null });
+  const [usage, setUsage] = useState<{ limit: number | null; remaining: number | null } | null>(null);
   const bottom = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -46,18 +46,19 @@ export function ChatView({ conversationId }: { conversationId: string | null }) 
   const generating = conversationId ? isGenerating(conversationId) : false;
   const lastContent = conv?.messages.at(-1)?.content;
   const loadingHistory = !!conv?.serverId && !conv.loaded;
-  const readyDocIds = documents.filter((d) => d.status === "ready").map((d) => d.serverId ?? d.id);
+  const readyDocs = documents.filter((d) => d.status === "ready");
+  const readyDocIds = readyDocs.map((d) => d.serverId ?? d.id);
   const readyKey = readyDocIds.join(",");
   const scopedKey = filters.docIds.join(",");
   const lastAssistant = [...(conv?.messages ?? [])].reverse().find((m) => m.role === "assistant" && !m.streaming && m.content);
   const lastUser = [...(conv?.messages ?? [])].reverse().find((m) => m.role === "user");
 
   useEffect(() => {
-    if (!readyDocIds.length || generating) return;
+    setSuggestions([]);
+    // Suggest only after an answer that cites a document, and only inside the chosen documents
+    if (generating || !readyDocIds.length || !filters.docIds.length || !lastAssistant?.citations?.length) return;
     let cancelled = false;
-    const serverDocIds = filters.docIds.length
-      ? filters.docIds.map((id) => documents.find((d) => d.id === id)?.serverId ?? id)
-      : undefined;
+    const serverDocIds = filters.docIds.map((id) => documents.find((d) => d.id === id)?.serverId ?? id);
     fetchQuestionSuggestions({
       document_ids: serverDocIds,
       last_question: lastUser?.content,
@@ -109,7 +110,7 @@ export function ChatView({ conversationId }: { conversationId: string | null }) 
   const send = (text: string, attachments?: MessageAttachment[]) => {
     // Files attached to a question limit the search to those files, not just label the message.
     const scoped = attachments ? { ...filters, docIds: attachments.map((a) => a.id) } : filters;
-    if (attachments) setFilters(scoped);
+    if (attachments) updateFilters(scoped);
     if (conversationId) {
       sendMessage(conversationId, text, scoped, attachments);
     } else {
@@ -132,13 +133,26 @@ export function ChatView({ conversationId }: { conversationId: string | null }) 
               <div className="mb-5 flex h-14 w-14 items-center justify-center rounded-2xl bg-primary-soft text-primary-soft-fg"><Sparkles className="h-6 w-6" /></div>
               <h1 className="text-3xl font-extrabold">What do you want to know?</h1>
               <p className="mt-2 max-w-md text-sm text-muted">Ask in plain language using Cloud AI or connect your own local model (Ollama). Answers come only from your uploaded files and connected email, with citations.</p>
-              <div className="mt-8 grid w-full gap-2.5 sm:grid-cols-2">
-                {SUGGESTIONS.map(({ icon: Icon, text }) => (
-                  <button key={text} onClick={() => send(text)} className="flex cursor-pointer items-center gap-3 rounded-[10px] border border-border bg-surface p-3.5 text-left text-sm transition-all hover:-translate-y-0.5 hover:border-primary/50 hover:shadow-md">
-                    <Icon className="h-4 w-4 shrink-0 text-primary" />{text}
-                  </button>
-                ))}
-              </div>
+              {readyDocs.length === 0 ? (
+                <Link href="/documents" className="mt-8"><Button>Upload a document to start</Button></Link>
+              ) : (
+                <div className="mt-8 w-full">
+                  <p className="text-sm font-semibold">Choose up to {MAX_DOCS} documents <span className="font-normal text-muted">({filters.docIds.length} selected)</span></p>
+                  <div className="mt-3 grid max-h-56 w-full gap-2.5 overflow-y-auto p-0.5 sm:grid-cols-2">
+                    {readyDocs.map((d) => {
+                      const on = filters.docIds.includes(d.id);
+                      return (
+                        <button key={d.id} type="button" aria-pressed={on} disabled={!on && filters.docIds.length >= MAX_DOCS}
+                          onClick={() => updateFilters({ ...filters, docIds: on ? filters.docIds.filter((x) => x !== d.id) : [...filters.docIds, d.id] })}
+                          className={`flex cursor-pointer items-center gap-3 rounded-[10px] border p-3.5 text-left text-sm transition-all disabled:cursor-not-allowed disabled:opacity-40 ${on ? "border-primary bg-primary-soft font-semibold text-primary-soft-fg" : "border-border bg-surface hover:-translate-y-0.5 hover:border-primary/50 hover:shadow-md"}`}>
+                          {on ? <CheckCircle2 className="h-4 w-4 shrink-0 text-primary" /> : <FileText className="h-4 w-4 shrink-0 text-primary" />}
+                          <span className="truncate">{d.filename}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
             </div>
           ) : (
             <div className="mx-auto max-w-3xl space-y-6 px-4 py-6">
@@ -149,10 +163,7 @@ export function ChatView({ conversationId }: { conversationId: string | null }) 
             </div>
           )}
         </div>
-        <Composer usage={usage} generating={generating} filters={filters} suggestions={suggestions} onFilters={(f) => {
-          window.sessionStorage.setItem("recall-agentic", f.agentic ? "1" : "0");
-          setFilters(f);
-        }} onSend={send} onStop={() => conversationId && stopGeneration(conversationId)} />
+        <Composer usage={usage} generating={generating} filters={filters} suggestions={suggestions} onFilters={updateFilters} onSend={send} onStop={() => conversationId && stopGeneration(conversationId)} />
       </div>
       {citation && <SourcePanel citation={citation} onClose={() => setCitation(null)} />}
     </div>

@@ -2,13 +2,14 @@
 
 import { AlertCircle, ArrowUp, CheckCircle2, FileText, Loader2, Paperclip, Sparkles, Square, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { FilterBar } from "./filter-bar";
+import { FilterBar, MAX_DOCS } from "./filter-bar";
+import { UsageGauge } from "./usage-gauge";
 import { ALLOWED_EXT, MAX_SIZE_MB, useData } from "@/lib/data-store";
 import { useToast } from "@/lib/toast";
 import { cn } from "@/lib/cn";
 import type { Filters, MessageAttachment } from "@/lib/types";
 
-export function Composer({ usage, generating, filters, suggestions = [], onFilters, onSend, onStop }: { usage?: { limit: number | null; remaining: number | null }; generating: boolean; filters: Filters; suggestions?: string[]; onFilters: (f: Filters) => void; onSend: (text: string, attachments?: MessageAttachment[]) => void; onStop: () => void }) {
+export function Composer({ usage, generating, filters, suggestions = [], onFilters, onSend, onStop }: { usage: { limit: number | null; remaining: number | null } | null; generating: boolean; filters: Filters; suggestions?: string[]; onFilters: (f: Filters) => void; onSend: (text: string, attachments?: MessageAttachment[]) => void; onStop: () => void }) {
   const { documents, uploadFiles } = useData();
   const toast = useToast();
   const [text, setText] = useState("");
@@ -53,7 +54,12 @@ export function Composer({ usage, generating, filters, suggestions = [], onFilte
   const submit = () => {
     const t = text.trim();
     if (!t || generating || uploading || outOfQuestions) return;
-    onSend(t, buildAttachments());
+    const attachments = buildAttachments();
+    if ((attachments?.length ?? 0) > MAX_DOCS) {
+      toast({ tone: "error", title: `Choose at most ${MAX_DOCS} documents`, description: "Remove some and send again." });
+      return;
+    }
+    onSend(t, attachments);
     setText("");
     setAttached([]);
   };
@@ -150,11 +156,7 @@ export function Composer({ usage, generating, filters, suggestions = [], onFilte
             )}
           </div>
         </div>
-        {usage?.limit != null && (
-          <p className={cn("text-center text-xs font-medium", outOfQuestions ? "text-danger" : "text-primary")} role="status">
-            {outOfQuestions ? `You have used all ${usage.limit} questions for now. Please come back later.` : `${usage.remaining} of ${usage.limit} questions left`}
-          </p>
-        )}
+        {usage && <UsageGauge limit={usage.limit} remaining={usage.remaining} />}
         <p className="text-center text-[11px] text-muted">{uploading ? "Processing your files. You can send once they are ready." : "Answers are generated only from your sources. Enter to send, Shift+Enter for a new line."}</p>
       </div>
     </div>

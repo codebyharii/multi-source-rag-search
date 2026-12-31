@@ -16,6 +16,7 @@ from app.models.user import User
 from app.retrieval.hybrid import hybrid_retrieve
 from app.retrieval.vector_store import get_vector_store
 from app.schemas.chat import (
+    AskFilters,
     AskRequest,
     CompleteLocalAskRequest,
     ConversationDetail,
@@ -32,11 +33,11 @@ from app.schemas.chat import (
 )
 from app.services.chat_service import (
     ChatError,
+    canned_reply,
     complete_local_llm_ask,
     delete_user_conversation,
     generate_question_suggestions,
     get_user_conversation,
-    is_smalltalk,
     list_user_conversations,
     retrieve_for_local_llm,
     set_message_feedback,
@@ -54,10 +55,14 @@ router = APIRouter(tags=["chat"])
 
 
 async def _count_question(
-    question: str, user: User, db: AsyncSession, settings: Settings
+    question: str,
+    filters: AskFilters | None,
+    user: User,
+    db: AsyncSession,
+    settings: Settings,
 ) -> str | None:
-    """Greetings get a fixed reply without a model, so they are free."""
-    if is_smalltalk(question):
+    """A question that only gets a fixed reply uses no model, so it is free."""
+    if canned_reply(question, filters) is not None:
         return None
     try:
         return await consume_question(user, db, settings)
@@ -87,7 +92,7 @@ async def ask_question(
 ) -> StreamingResponse:
     """Stream a grounded, cited RAG response over Server-Sent Events (SSE)."""
     question = payload.question.strip()
-    usage_id = await _count_question(question, current_user, db, settings)
+    usage_id = await _count_question(question, payload.filters, current_user, db, settings)
     events = stream_ask_response(
         user_id=current_user.id,
         question=question,
@@ -157,7 +162,7 @@ async def retrieve_context(
 ) -> RetrieveResponse:
     """Retrieve chunks and prompt messages for browser-side local LLM streaming."""
     question = payload.question.strip()
-    usage_id = await _count_question(question, current_user, db, settings)
+    usage_id = await _count_question(question, payload.filters, current_user, db, settings)
     try:
         data = await retrieve_for_local_llm(
             user_id=current_user.id,

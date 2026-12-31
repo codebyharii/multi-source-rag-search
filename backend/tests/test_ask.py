@@ -100,7 +100,7 @@ async def test_ask_sse_conversations_feedback_and_isolation(client: AsyncClient)
         ask_res = await client.post(
             "/api/v1/ask",
             headers={"Authorization": f"Bearer {token_a}"},
-            json={"question": "What is the refund window?"},
+            json={"question": "What is the refund window?", "filters": {"document_ids": ["doc1"]}},
         )
         assert ask_res.status_code == 200
         body = ask_res.text
@@ -158,3 +158,26 @@ async def test_greeting_returns_helpful_reply_without_docs(client: AsyncClient) 
     assert res.status_code == 200
     assert "How can I help you today?" in res.text
     assert "event: done" in res.text
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("filters", "expected"),
+    [
+        (None, "Please select a document first"),
+        ({"document_ids": []}, "Please select a document first"),
+        ({"document_ids": ["a", "b", "c", "d"]}, "at most 3 documents"),
+    ],
+)
+async def test_question_needs_one_to_three_documents(
+    client: AsyncClient, filters: dict[str, list[str]] | None, expected: str
+) -> None:
+    token = await _register(client, "chooser@example.com")
+    headers = {"Authorization": f"Bearer {token}"}
+    res = await client.post(
+        "/api/v1/ask", headers=headers, json={"question": "What is this?", "filters": filters}
+    )
+    assert expected in res.text
+    # The fixed reply does not use up a question
+    usage = (await client.get("/api/v1/usage", headers=headers)).json()
+    assert usage["remaining"] == usage["limit"]

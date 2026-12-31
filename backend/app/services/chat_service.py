@@ -94,8 +94,26 @@ def _match_smalltalk_reply(question: str) -> str | None:
     return None
 
 
-def is_smalltalk(question: str) -> bool:
-    return _match_smalltalk_reply(question) is not None
+MAX_SELECTED_DOCUMENTS = 3
+
+
+def canned_reply(question: str, filters: AskFilters | None) -> str | None:
+    """A fixed reply that needs no search or model: greetings, or no usable document choice."""
+    smalltalk = _match_smalltalk_reply(question)
+    if smalltalk is not None:
+        return smalltalk
+    chosen: list[str] = []
+    if filters:
+        single = [filters.document_id] if filters.document_id else []
+        chosen = filters.document_ids or single
+    if not chosen:
+        return (
+            f"Please select a document first. You can choose up to {MAX_SELECTED_DOCUMENTS} "
+            "with the **Select documents** button under the chat box, or attach a file."
+        )
+    if len(set(chosen)) > MAX_SELECTED_DOCUMENTS:
+        return f"Please select at most {MAX_SELECTED_DOCUMENTS} documents and ask again."
+    return None
 
 
 async def stream_ask_response(
@@ -124,7 +142,7 @@ async def stream_ask_response(
     db.add(user_msg)
     await db.commit()
 
-    smalltalk = _match_smalltalk_reply(question)
+    smalltalk = canned_reply(question, filters)
     if smalltalk is not None:
         yield format_sse_event("citations", [])
         yield format_sse_event("token", {"text": smalltalk})
@@ -366,7 +384,7 @@ async def retrieve_for_local_llm(
     db.add(user_msg)
     await db.commit()
 
-    smalltalk = _match_smalltalk_reply(question)
+    smalltalk = canned_reply(question, filters)
     if smalltalk is not None:
         latency_ms = int((time.perf_counter() - start_ms) * 1000)
         assistant_msg = Message(

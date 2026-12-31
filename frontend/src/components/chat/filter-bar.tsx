@@ -7,6 +7,8 @@ import { fetchOllamaModels } from "@/lib/local-llm";
 import { cn } from "@/lib/cn";
 import type { DateRange, Filters, SourceType } from "@/lib/types";
 
+export const MAX_DOCS = 3;
+
 export function FilterBar({ filters, onChange }: { filters: Filters; onChange: (f: Filters) => void }) {
   const { documents, localModel, setLocalModel } = useData();
   const [open, setOpen] = useState(false);
@@ -63,13 +65,14 @@ export function FilterBar({ filters, onChange }: { filters: Filters; onChange: (
 
   const toggleDoc = (id: string) => {
     const has = filters.docIds.includes(id);
+    if (!has && filters.docIds.length >= MAX_DOCS) return;
     const next = has ? filters.docIds.filter((x) => x !== id) : [...filters.docIds, id];
     onChange({ ...filters, docIds: next });
   };
 
   const docLabel =
     filters.docIds.length === 0
-      ? "All documents"
+      ? "Select documents"
       : filters.docIds.length === 1
         ? readyDocs.find((d) => d.id === filters.docIds[0])?.filename ?? "1 document"
         : `${filters.docIds.length} documents`;
@@ -118,7 +121,7 @@ export function FilterBar({ filters, onChange }: { filters: Filters; onChange: (
             "inline-flex h-7 max-w-[200px] cursor-pointer items-center gap-1.5 rounded-full border px-2.5 text-xs transition-colors",
             filters.docIds.length > 0
               ? "border-primary/40 bg-primary-soft font-medium text-primary-soft-fg"
-              : "border-border bg-surface text-muted hover:bg-surface-2",
+              : "border-primary bg-surface font-semibold text-primary hover:bg-primary-soft",
           )}
         >
           <span className="truncate">{docLabel}</span>
@@ -127,17 +130,12 @@ export function FilterBar({ filters, onChange }: { filters: Filters; onChange: (
 
         {open && (
           <div className="animate-fade-up absolute bottom-9 left-0 z-30 w-64 rounded-[10px] border border-border bg-surface p-1.5 shadow-lg">
-            <button
-              type="button"
-              onClick={() => { onChange({ ...filters, docIds: [] }); setOpen(false); }}
-              className={cn(
-                "flex w-full cursor-pointer items-center justify-between rounded-[6px] px-2.5 py-1.5 text-left text-xs transition-colors hover:bg-surface-2",
-                filters.docIds.length === 0 && "font-medium text-primary",
+            <div className="flex items-center justify-between px-2.5 py-1.5 text-xs">
+              <span className="font-medium">{filters.docIds.length} of {MAX_DOCS} selected</span>
+              {filters.docIds.length > 0 && (
+                <button type="button" onClick={() => onChange({ ...filters, docIds: [] })} className="cursor-pointer text-primary hover:underline">Clear</button>
               )}
-            >
-              <span>All documents</span>
-              {filters.docIds.length === 0 && <Check className="h-3.5 w-3.5" />}
-            </button>
+            </div>
             {readyDocs.length > 0 && <div className="my-1 border-t border-border" />}
             <div className="max-h-48 space-y-0.5 overflow-y-auto">
               {readyDocs.map((d) => {
@@ -147,8 +145,9 @@ export function FilterBar({ filters, onChange }: { filters: Filters; onChange: (
                     key={d.id}
                     type="button"
                     onClick={() => toggleDoc(d.id)}
+                    disabled={!checked && filters.docIds.length >= MAX_DOCS}
                     className={cn(
-                      "flex w-full cursor-pointer items-center gap-2 rounded-[6px] px-2.5 py-1.5 text-left text-xs transition-colors hover:bg-surface-2",
+                      "flex w-full cursor-pointer items-center gap-2 rounded-[6px] px-2.5 py-1.5 text-left text-xs transition-colors hover:bg-surface-2 disabled:cursor-not-allowed disabled:opacity-40",
                       checked && "bg-primary-soft/60 font-medium text-foreground",
                     )}
                   >
