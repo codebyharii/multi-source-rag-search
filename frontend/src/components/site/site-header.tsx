@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { Logo } from "@/components/ui/logo";
 import { HeaderCta } from "@/components/site/auth-cta";
-import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { NavLink } from "@/components/site/nav-link";
 
 const LINKS = [
@@ -24,7 +23,6 @@ export function SiteHeader() {
           ))}
         </nav>
         <div className="flex items-center gap-1.5 sm:gap-2">
-          <ThemeToggle />
           <HeaderCta />
         </div>
       </div>

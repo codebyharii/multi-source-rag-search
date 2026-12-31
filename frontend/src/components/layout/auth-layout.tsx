@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { ArrowLeft, FileText, Mail, Quote, ShieldCheck, Zap } from "lucide-react";
 import { Logo } from "@/components/ui/logo";
-import { ThemeToggle } from "./theme-toggle";
 import { BRAND } from "@/lib/brand";
 
 export function AuthLayout({ title, subtitle, children, footer, legal = true }: { title: string; subtitle: string; children: React.ReactNode; footer?: React.ReactNode; legal?: boolean }) {
@@ -13,7 +12,6 @@ export function AuthLayout({ title, subtitle, children, footer, legal = true }: 
           <Link href="/" aria-label="Back to home"><Logo /></Link>
           <div className="flex items-center gap-1">
             <Link href="/" className="hidden items-center gap-1.5 rounded-[8px] px-3 py-2 text-sm text-muted transition-colors hover:bg-surface-2 hover:text-foreground sm:inline-flex"><ArrowLeft className="h-3.5 w-3.5" />Home</Link>
-            <ThemeToggle />
           </div>
         </div>
 

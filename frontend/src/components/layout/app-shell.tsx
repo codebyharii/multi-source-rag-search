@@ -5,7 +5,6 @@ import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { BarChart3, FileText, LogOut, Menu, MessageSquare, PanelLeftClose, PanelLeftOpen, Plug, Settings, X } from "lucide-react";
 import { Logo } from "@/components/ui/logo";
-import { ThemeToggle } from "./theme-toggle";
 import { LogoutDialog } from "./logout-dialog";
 import { useAuth } from "@/lib/auth";
 import { useData } from "@/lib/data-store";
@@ -167,7 +166,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               {historyHidden ? <PanelLeftOpen className="h-5 w-5" /> : <PanelLeftClose className="h-5 w-5" />}
             </button>
           )}
-          <div className="ml-auto"><ThemeToggle /></div>
+          
         </header>
         <main className="min-h-0 flex-1 overflow-y-auto">{children}</main>
       </div>
