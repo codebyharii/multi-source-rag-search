@@ -49,6 +49,7 @@ async def _stream_openai_compatible(
     model: str,
     messages: list[dict[str, str]],
     extra_headers: dict[str, str] | None = None,
+    extra_body: dict[str, Any] | None = None,
 ) -> AsyncIterator[str]:
     """Shared SSE stream parser for OpenAI-compatible endpoints (Groq, OpenRouter)."""
     headers = {
@@ -62,6 +63,7 @@ async def _stream_openai_compatible(
         "temperature": 0.1,
         "max_tokens": 1024,
         "stream": True,
+        **(extra_body or {}),
     }
     async with httpx.AsyncClient(timeout=LLM_TIMEOUT) as client:
         async with client.stream("POST", url, headers=headers, json=payload) as response:
@@ -73,6 +75,8 @@ async def _stream_openai_compatible(
                 if raw == "[DONE]":
                     break
                 event = json.loads(raw)
+                if event.get("error"):  # sent inside a 200 stream, e.g. a rate limit
+                    raise RuntimeError(f"Provider stream error: {event['error']}")
                 choices = event.get("choices", [])
                 if choices:
                     delta = choices[0].get("delta", {}).get("content", "")
@@ -93,6 +97,8 @@ class GroqLLMClient(LLMClient):
             api_key=self._api_key,
             model=self._model,
             messages=messages,
+            # gpt-oss reasons before answering; "low" is faster and leaves room for the answer
+            extra_body={"reasoning_effort": "low"} if "gpt-oss" in self._model else None,
         ):
             yield token
 
@@ -116,7 +122,7 @@ class GeminiLLMClient(LLMClient):
         ]
         payload: dict[str, Any] = {
             "contents": contents,
-            "generationConfig": {"temperature": 0.1, "maxOutputTokens": 1024},
+            "generationConfig": {"temperature": 0.1, "maxOutputTokens": 2048},
         }
         if system_msg:
             payload["systemInstruction"] = {"parts": [{"text": system_msg}]}
@@ -174,6 +180,8 @@ class OllamaLLMClient(LLMClient):
             "messages": messages,
             "stream": True,
             "options": {"num_ctx": 16384},
+            # Skip hidden reasoning: on a laptop it made answers several times slower.
+            "think": False,
         }
         async with httpx.AsyncClient(timeout=LLM_TIMEOUT) as client:
             async with client.stream(

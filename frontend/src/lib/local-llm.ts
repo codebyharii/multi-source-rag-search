@@ -63,7 +63,7 @@ export async function streamOllamaChat(
     method: "POST",
     headers: { "Content-Type": "application/json" },
     // Ollama defaults to a 4096-token window, too small for retrieved document text.
-    body: JSON.stringify({ model, messages, stream: true, options: { num_ctx: 16384 } }),
+    body: JSON.stringify({ model, messages, stream: true, options: { num_ctx: 16384 }, think: false }),
     signal,
   });
   if (!res.ok || !res.body) {

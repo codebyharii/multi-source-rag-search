@@ -2,7 +2,7 @@ import { Fragment } from "react";
 import type { Citation } from "@/lib/types";
 
 type Block =
-  | { kind: "p" | "h"; lines: string[] }
+  | { kind: "p" | "h" | "table"; lines: string[] }
   | { kind: "ul" | "ol"; lines: string[]; start: number };
 
 /** Split an answer into headings, lists and paragraphs, one line at a time. */
@@ -14,6 +14,16 @@ function toBlocks(text: string): Block[] {
     const last = blocks[blocks.length - 1];
     if (!line) {
       open = false;
+      continue;
+    }
+    if (line.startsWith("|")) {
+      if (last?.kind === "table" && open) last.lines.push(line);
+      else blocks.push({ kind: "table", lines: [line] });
+      open = true;
+      continue;
+    }
+    if (/^([-*_])\1{2,}$/.test(line)) {
+      open = false; // a horizontal rule only separates blocks
       continue;
     }
     const bullet = /^[-*•]\s+(.*)$/.exec(line);
@@ -41,7 +51,9 @@ function toBlocks(text: string): Block[] {
   return blocks;
 }
 
-/** Tiny renderer: headings, lists, line breaks, **bold**, `code` and [n] citation chips. Avoids a markdown dependency. */
+const cells = (row: string) => row.replace(/^\||\|$/g, "").split("|").map((c) => c.replace(/<br\s*\/?>/gi, " ").trim());
+
+/** Tiny renderer: headings, lists, tables, line breaks, **bold**, `code` and [n] citation chips. Avoids a markdown dependency. */
 export function RichText({ text, citations, onCite }: { text: string; citations?: Citation[]; onCite?: (c: Citation) => void }) {
   const inline = (value: string) =>
     value.split(/(\*\*[^*]+\*\*|`[^`]+`|\[\d+\])/g).map((p, i) => {
@@ -70,6 +82,24 @@ export function RichText({ text, citations, onCite }: { text: string; citations?
     <div className="rich-text space-y-3">
       {toBlocks(text).map((b, i) => {
         if (b.kind === "h") return <h4 key={i} className="font-bold">{inline(b.lines[0]!)}</h4>;
+        if (b.kind === "table") {
+          const [head, ...rows] = b.lines.filter((l) => !/^\|[\s:|-]+\|?$/.test(l)).map(cells);
+          if (!head) return null;
+          return (
+            <div key={i} className="overflow-x-auto rounded-[10px] border border-border">
+              <table className="w-full border-collapse text-left text-sm">
+                <thead className="bg-surface-2">
+                  <tr>{head.map((c, j) => <th key={j} className="px-3 py-2 font-semibold">{inline(c)}</th>)}</tr>
+                </thead>
+                <tbody>
+                  {rows.map((row, k) => (
+                    <tr key={k} className="border-t border-border">{row.map((c, j) => <td key={j} className="px-3 py-2 align-top">{inline(c)}</td>)}</tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          );
+        }
         if (b.kind === "p") {
           return (
             <p key={i}>
