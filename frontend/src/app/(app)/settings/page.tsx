@@ -55,34 +55,21 @@ export default function SettingsPage() {
 
       <Section title="Appearance" description="Light is the default theme.">
         <div className="grid max-w-sm grid-cols-2 gap-3">
-          {([["dark", Moon, "Dark"], ["light", Sun, "Light"]] as const).map(([t, Icon, label]) => {
-            const isComingSoon = t === "dark";
-            return (
-              <button
-                key={t}
-                type="button"
-                disabled={isComingSoon}
-                onClick={() => !isComingSoon && theme !== t && toggle()}
-                aria-pressed={theme === t}
-                className={cn(
-                  "relative flex items-center gap-2.5 rounded-[10px] border p-3 text-sm font-medium transition-colors",
-                  isComingSoon
-                    ? "cursor-not-allowed border-border bg-surface-2/60 text-muted opacity-75"
-                    : theme === t
-                      ? "cursor-pointer border-primary bg-primary-soft text-primary-soft-fg"
-                      : "cursor-pointer border-border hover:bg-surface-2",
-                )}
-              >
-                {isComingSoon && (
-                  <span className="absolute -top-2 right-2 rounded-full border border-border bg-surface px-1.5 py-0.5 text-[10px] font-semibold text-muted">
-                    Coming soon
-                  </span>
-                )}
-                <Icon className="h-4 w-4" />
-                {label}
-              </button>
-            );
-          })}
+          {([["light", Sun, "Light"], ["dark", Moon, "Dark"]] as const).map(([t, Icon, label]) => (
+            <button
+              key={t}
+              type="button"
+              onClick={() => theme !== t && toggle()}
+              aria-pressed={theme === t}
+              className={cn(
+                "flex cursor-pointer items-center gap-2.5 rounded-[10px] border p-3 text-sm font-medium transition-colors",
+                theme === t ? "border-primary bg-primary-soft text-primary-soft-fg" : "border-border hover:bg-surface-2",
+              )}
+            >
+              <Icon className="h-4 w-4" />
+              {label}
+            </button>
+          ))}
         </div>
       </Section>
 

@@ -38,12 +38,13 @@ const FAQ = [
 
 export default function Landing() {
   return (
-    <div className="site-dark min-h-screen bg-background">
+    <div className="min-h-screen bg-background">
       <SiteHeader />
       <main>
         {/* Hero */}
         <section className="relative overflow-hidden border-b border-border">
-          <div className="pointer-events-none absolute inset-x-0 top-0 h-[760px]" aria-hidden>
+          <div className="bg-dots pointer-events-none absolute inset-0 dark:hidden" aria-hidden />
+          <div className="pointer-events-none absolute inset-x-0 top-0 hidden h-[760px] dark:block" aria-hidden>
             <div className="absolute inset-0 bg-[linear-gradient(to_bottom,transparent_35%,rgba(29,78,216,0.34)_78%,transparent)]" />
             <DotField variant="wave" className="h-full w-full [mask-image:linear-gradient(to_bottom,transparent_8%,#000_55%,#000_82%,transparent)]" />
           </div>
@@ -182,7 +183,18 @@ export default function Landing() {
         </section>
 
         {/* CTA */}
-        <section className="relative overflow-hidden border-t border-border bg-[linear-gradient(to_bottom,transparent,rgba(29,78,216,0.35))]">
+        <section className="mx-auto max-w-6xl px-5 py-24 dark:hidden">
+          <div className="relative overflow-hidden rounded-[18px] bg-[#0a0e1a] px-6 py-16 text-center text-white">
+            <div className="bg-dots-light pointer-events-none absolute inset-0 opacity-60" aria-hidden />
+            <div className="relative">
+              <h2 className="text-3xl font-extrabold sm:text-4xl">Stop searching. Start asking.</h2>
+              <p className="mx-auto mt-3 max-w-md text-slate-300">Create a free account and get your first cited answer in under two minutes.</p>
+              <BandCta />
+            </div>
+          </div>
+        </section>
+        {/* CTA, dark mode */}
+        <section className="relative hidden overflow-hidden border-t dark:block border-border bg-[linear-gradient(to_bottom,transparent,rgba(29,78,216,0.35))]">
           <DotField variant="converge" className="pointer-events-none absolute inset-0 h-full w-full" />
           <div className="relative mx-auto max-w-3xl px-5 pb-52 pt-24 text-center">
             <Reveal>

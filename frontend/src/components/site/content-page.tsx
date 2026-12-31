@@ -18,7 +18,7 @@ export function ContentPage({ eyebrow, title, intro, heading, blocks, numbered, 
   next: { href: string; label: string };
 }) {
   return (
-    <div className="site-dark min-h-screen bg-background">
+    <div className="min-h-screen bg-background">
       <SiteHeader />
       <main>
         <section className="relative border-b border-border">

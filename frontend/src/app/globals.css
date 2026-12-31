@@ -21,8 +21,8 @@
   color-scheme: light;
 }
 
-/* The public website is dark. The rule sits on the root so banners and dialogs follow it too. */
-:root:has(.site-dark) {
+/* Dark mode, chosen with the sun/moon button. Light stays the default. */
+:root.dark {
   --background: #04060d;
   --surface: #0a0f1e;
   --surface-2: #111a31;
@@ -183,7 +183,7 @@ html { scroll-behavior: smooth; }
 
 /* Saving /docs as a PDF */
 @media print {
-  :root, .dark, :root:has(.site-dark) { --background: #ffffff; --surface: #ffffff; --surface-2: #f1f5f9; --foreground: #181818; --muted: #475569; --border: #cbd5e1; }
+  :root, :root.dark { --background: #ffffff; --surface: #ffffff; --surface-2: #f1f5f9; --foreground: #181818; --muted: #475569; --border: #cbd5e1; }
   [data-noprint], [data-noprint] *, .fixed { display: none !important; }
   .animate-page, .animate-reveal, .animate-pop { animation: none !important; }
   main .opacity-0 { opacity: 1 !important; }

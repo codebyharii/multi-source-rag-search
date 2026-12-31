@@ -68,7 +68,7 @@ function Steps({ steps }: { steps: Step[] }) {
 
 export default function DocsPage() {
   return (
-    <div className="site-dark min-h-screen bg-background">
+    <div className="min-h-screen bg-background">
       <div data-noprint className="contents"><SiteHeader /></div>
       <main className="mx-auto max-w-6xl px-5 py-12">
         <header className="border-b border-border pb-8">

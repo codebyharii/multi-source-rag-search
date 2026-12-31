@@ -14,7 +14,7 @@ const OTHER = [
 
 export function LegalPage({ title, intro, sections, current }: { title: string; intro: string; sections: LegalSection[]; current: string }) {
   return (
-    <div className="site-dark min-h-screen bg-background">
+    <div className="min-h-screen bg-background">
       <SiteHeader />
       <main className="mx-auto max-w-6xl px-5 py-14 sm:py-20">
         <header className="max-w-3xl border-b border-border pb-8">
