@@ -90,15 +90,7 @@ make test
 - Uploaded files are kept on the server's own disk and may not survive a restart. Their text stays in Postgres.
 - Some free model plans may use submitted text to improve their services. Use a local model for sensitive documents.
 
-## Upcoming
+## Roadmap
 
-Ideas, not built yet:
-
-- Agentic RAG: the model decides when and what to search
-- Query rewriting and multi-query
-- Cost, latency and token dashboard
-- MCP server
-- Feedback loop that grows the evaluation set
-- Google Drive and Notion connectors
-- Observability traces
-- Citation highlight in a PDF viewer
+Next: readable lists in answers, published accuracy numbers, then an MCP server and agentic search.
+The full plan, with the reason and the finish line for each task, is in [ROADMAP.md](ROADMAP.md).
