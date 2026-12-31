@@ -187,6 +187,11 @@ export async function fetchQuestionSuggestions(body: {
   return res.suggestions ?? [];
 }
 
+/** Questions left on this account. limit is null when there is no limit. */
+export function fetchUsage(): Promise<{ limit: number | null; remaining: number | null }> {
+  return api<{ limit: number | null; remaining: number | null }>("/usage");
+}
+
 export async function streamAsk(
   body: { question: string; conversation_id?: string; filters?: AskFiltersPayload; agentic?: boolean },
   handlers: AskHandlers,

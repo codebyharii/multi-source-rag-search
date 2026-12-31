@@ -9,7 +9,7 @@ import { defaultFilters } from "./filter-bar";
 import { MessageBubble } from "./message";
 import { SourcePanel } from "./source-panel";
 import { Button } from "@/components/ui/button";
-import { fetchQuestionSuggestions } from "@/lib/api";
+import { fetchQuestionSuggestions, fetchUsage } from "@/lib/api";
 import { useData } from "@/lib/data-store";
 import type { Citation, Filters, MessageAttachment } from "@/lib/types";
 
@@ -30,6 +30,7 @@ export function ChatView({ conversationId }: { conversationId: string | null }) 
   }, []);
   const [citation, setCitation] = useState<Citation | null>(null);
   const [suggestions, setSuggestions] = useState<string[]>([]);
+  const [usage, setUsage] = useState<{ limit: number | null; remaining: number | null }>({ limit: null, remaining: null });
   const bottom = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -73,6 +74,19 @@ export function ChatView({ conversationId }: { conversationId: string | null }) 
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [readyKey, scopedKey, lastAssistant?.id, generating]);
+
+  // Ask the server again whenever a question starts or finishes.
+  useEffect(() => {
+    let cancelled = false;
+    fetchUsage()
+      .then((u) => {
+        if (!cancelled) setUsage(u);
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [generating, conv?.messages.length]);
 
   useEffect(() => {
     if (conversationId) void loadConversation(conversationId);
@@ -135,7 +149,7 @@ export function ChatView({ conversationId }: { conversationId: string | null }) 
             </div>
           )}
         </div>
-        <Composer generating={generating} filters={filters} suggestions={suggestions} onFilters={(f) => {
+        <Composer usage={usage} generating={generating} filters={filters} suggestions={suggestions} onFilters={(f) => {
           window.sessionStorage.setItem("recall-agentic", f.agentic ? "1" : "0");
           setFilters(f);
         }} onSend={send} onStop={() => conversationId && stopGeneration(conversationId)} />

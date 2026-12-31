@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from collections.abc import AsyncIterator
+
 from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.responses import StreamingResponse
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -26,6 +28,7 @@ from app.schemas.chat import (
     SearchResponse,
     SuggestionsRequest,
     SuggestionsResponse,
+    UsageResponse,
 )
 from app.services.chat_service import (
     ChatError,
@@ -33,13 +36,46 @@ from app.services.chat_service import (
     delete_user_conversation,
     generate_question_suggestions,
     get_user_conversation,
+    is_smalltalk,
     list_user_conversations,
     retrieve_for_local_llm,
     set_message_feedback,
     stream_ask_response,
 )
+from app.services.usage_service import (
+    LimitReached,
+    consume_question,
+    is_unlimited,
+    refund_question,
+    used_questions,
+)
 
 router = APIRouter(tags=["chat"])
+
+
+async def _count_question(
+    question: str, user: User, db: AsyncSession, settings: Settings
+) -> str | None:
+    """Greetings get a fixed reply without a model, so they are free."""
+    if is_smalltalk(question):
+        return None
+    try:
+        return await consume_question(user, db, settings)
+    except LimitReached as err:
+        raise HTTPException(status_code=429, detail=str(err)) from err
+
+
+@router.get("/usage", response_model=UsageResponse)
+async def question_usage(
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+    settings: Settings = Depends(get_settings),
+) -> UsageResponse:
+    if is_unlimited(current_user, settings):
+        return UsageResponse()
+    used = await used_questions(current_user.id, db, settings)
+    limit = settings.question_limit
+    return UsageResponse(limit=limit, remaining=max(0, limit - used))
 
 
 @router.post("/ask", dependencies=[Depends(rate_limit(max_requests=20, window_seconds=60))])
@@ -50,17 +86,26 @@ async def ask_question(
     settings: Settings = Depends(get_settings),
 ) -> StreamingResponse:
     """Stream a grounded, cited RAG response over Server-Sent Events (SSE)."""
-    generator = stream_ask_response(
+    question = payload.question.strip()
+    usage_id = await _count_question(question, current_user, db, settings)
+    events = stream_ask_response(
         user_id=current_user.id,
-        question=payload.question.strip(),
+        question=question,
         conversation_id=payload.conversation_id,
         filters=payload.filters,
         db=db,
         settings=settings,
         agentic=payload.agentic,
     )
+
+    async def generator() -> AsyncIterator[str]:
+        async for event in events:
+            if event.startswith("event: error"):
+                await refund_question(usage_id, db)
+            yield event
+
     return StreamingResponse(
-        generator,
+        generator(),
         media_type="text/event-stream",
         headers={
             "Cache-Control": "no-cache",
@@ -111,14 +156,20 @@ async def retrieve_context(
     settings: Settings = Depends(get_settings),
 ) -> RetrieveResponse:
     """Retrieve chunks and prompt messages for browser-side local LLM streaming."""
-    data = await retrieve_for_local_llm(
-        user_id=current_user.id,
-        question=payload.question.strip(),
-        conversation_id=payload.conversation_id,
-        filters=payload.filters,
-        db=db,
-        settings=settings,
-    )
+    question = payload.question.strip()
+    usage_id = await _count_question(question, current_user, db, settings)
+    try:
+        data = await retrieve_for_local_llm(
+            user_id=current_user.id,
+            question=question,
+            conversation_id=payload.conversation_id,
+            filters=payload.filters,
+            db=db,
+            settings=settings,
+        )
+    except Exception:
+        await refund_question(usage_id, db)
+        raise
     return RetrieveResponse.model_validate(data)
 
 
@@ -143,7 +194,11 @@ async def complete_local_ask(
         raise HTTPException(status_code=err.status_code, detail=err.message) from err
 
 
-@router.post("/ask/suggestions", response_model=SuggestionsResponse)
+@router.post(
+    "/ask/suggestions",
+    response_model=SuggestionsResponse,
+    dependencies=[Depends(rate_limit(max_requests=10, window_seconds=60))],
+)
 async def suggest_questions(
     payload: SuggestionsRequest,
     current_user: User = Depends(get_current_user),
@@ -151,6 +206,9 @@ async def suggest_questions(
     settings: Settings = Depends(get_settings),
 ) -> SuggestionsResponse:
     """Return 3 relevant question suggestions grounded in the user's documents."""
+    limited = not is_unlimited(current_user, settings)
+    if limited and await used_questions(current_user.id, db, settings) >= settings.question_limit:
+        return SuggestionsResponse(suggestions=[])  # no model call for someone who cannot ask
     items = await generate_question_suggestions(
         user_id=current_user.id,
         document_ids=payload.document_ids,

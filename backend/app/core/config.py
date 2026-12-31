@@ -74,6 +74,11 @@ class Settings(BaseSettings):
     openrouter_model: str = "openrouter/free"
     ollama_base_url: str = "http://localhost:11434"
     ollama_model: str = "gemma4:e4b"
+    # Questions per account (0 = no limit), counted over this many hours (0 = forever)
+    question_limit: int = 5
+    question_limit_window_hours: int = 24
+    unlimited_emails: str = ""  # comma-separated accounts with no limit
+
     retrieval_top_k: int = 5
     retrieval_candidate_k: int = 20
     enable_hybrid_search: bool = True

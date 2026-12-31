@@ -20,6 +20,7 @@ export default function Page() {
         { icon: Cpu, title: "Use a local model", text: "Run Ollama, allow this site in OLLAMA_ORIGINS, then choose Connect local model in the chat bar." },
         { icon: Bot, title: "Try agentic search", text: "In Cloud AI mode, switch on Agentic above the chat box. It is slower and uses more model calls, but helps with questions that have several parts." },
         { icon: Plug, title: "Use it from Claude Desktop", text: "Add the MCP server from the mcp-server folder of the code. Its README has the settings to paste in." },
+        { icon: MessageSquare, title: "Question limit", text: "This demo allows 5 questions per account in 24 hours. The number left is shown under the chat box." },
         { icon: PanelLeft, title: "Make room", text: "Press Cmd+B or Ctrl+B to shrink the menu. The button in the header hides chat history." },
       ]}
       qaTitle="Troubleshooting"

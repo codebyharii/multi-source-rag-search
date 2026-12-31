@@ -8,7 +8,7 @@ import { useToast } from "@/lib/toast";
 import { cn } from "@/lib/cn";
 import type { Filters, MessageAttachment } from "@/lib/types";
 
-export function Composer({ generating, filters, suggestions = [], onFilters, onSend, onStop }: { generating: boolean; filters: Filters; suggestions?: string[]; onFilters: (f: Filters) => void; onSend: (text: string, attachments?: MessageAttachment[]) => void; onStop: () => void }) {
+export function Composer({ usage, generating, filters, suggestions = [], onFilters, onSend, onStop }: { usage?: { limit: number | null; remaining: number | null }; generating: boolean; filters: Filters; suggestions?: string[]; onFilters: (f: Filters) => void; onSend: (text: string, attachments?: MessageAttachment[]) => void; onStop: () => void }) {
   const { documents, uploadFiles } = useData();
   const toast = useToast();
   const [text, setText] = useState("");
@@ -48,9 +48,11 @@ export function Composer({ generating, filters, suggestions = [], onFilters, onS
     return attachments.length ? attachments : undefined;
   };
 
+  const outOfQuestions = usage?.remaining === 0;
+
   const submit = () => {
     const t = text.trim();
-    if (!t || generating || uploading) return;
+    if (!t || generating || uploading || outOfQuestions) return;
     onSend(t, buildAttachments());
     setText("");
     setAttached([]);
@@ -59,19 +61,24 @@ export function Composer({ generating, filters, suggestions = [], onFilters, onS
   return (
     <div className="border-t border-border bg-background px-4 pb-4 pt-3">
       <div className="mx-auto max-w-3xl space-y-2.5">
-        {!generating && suggestions.length > 0 && (
+        {!generating && !outOfQuestions && suggestions.length > 0 && (
           <div className="flex flex-wrap items-center gap-1.5" aria-label="Suggested questions">
             <span className="inline-flex items-center gap-1 text-[11px] font-medium text-muted">
               <Sparkles className="h-3 w-3 text-primary" />
               Suggested:
             </span>
-            {suggestions.map((q) => (
+            {suggestions.map((q, i) => (
               <button
                 key={q}
                 type="button"
                 onClick={() => onSend(q, buildAttachments())}
-                className="cursor-pointer rounded-full border border-border bg-surface px-2.5 py-1 text-xs text-foreground transition-colors hover:border-primary/50 hover:bg-primary-soft/60"
+                className={
+                  i === 0
+                    ? "animate-fade-up cursor-pointer rounded-full border border-primary bg-primary-soft px-3 py-1 text-left text-xs font-semibold text-primary-soft-fg shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md"
+                    : "cursor-pointer rounded-full border border-border bg-surface px-2.5 py-1 text-left text-xs text-foreground transition-colors hover:border-primary/50 hover:bg-primary-soft/60"
+                }
               >
+                {i === 0 && <span className="mr-1.5 rounded-full bg-primary px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide text-white">Next</span>}
                 {q}
               </button>
             ))}
@@ -137,12 +144,17 @@ export function Composer({ generating, filters, suggestions = [], onFilters, onS
                 <Square className="h-3.5 w-3.5 fill-current" />
               </button>
             ) : (
-              <button onClick={submit} disabled={!text.trim() || uploading} aria-label="Send message" title={uploading ? "Waiting for files to finish processing" : undefined} className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-[8px] bg-primary text-white transition-colors hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-40">
+              <button onClick={submit} disabled={!text.trim() || uploading || outOfQuestions} aria-label="Send message" title={uploading ? "Waiting for files to finish processing" : undefined} className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-[8px] bg-primary text-white transition-colors hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-40">
                 <ArrowUp className="h-4 w-4" />
               </button>
             )}
           </div>
         </div>
+        {usage?.limit != null && (
+          <p className={cn("text-center text-xs font-medium", outOfQuestions ? "text-danger" : "text-primary")} role="status">
+            {outOfQuestions ? `You have used all ${usage.limit} questions for now. Please come back later.` : `${usage.remaining} of ${usage.limit} questions left`}
+          </p>
+        )}
         <p className="text-center text-[11px] text-muted">{uploading ? "Processing your files. You can send once they are ready." : "Answers are generated only from your sources. Enter to send, Shift+Enter for a new line."}</p>
       </div>
     </div>

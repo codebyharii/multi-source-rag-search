@@ -123,6 +123,13 @@ class CompleteLocalAskRequest(BaseModel):
     output_tokens: int = 1
 
 
+class UsageResponse(BaseModel):
+    """How many questions the account may still ask. limit is null when unlimited."""
+
+    limit: Optional[int] = None
+    remaining: Optional[int] = None
+
+
 class SuggestionsRequest(BaseModel):
     """Request payload for generating document-grounded question suggestions."""
 
