@@ -7,6 +7,8 @@ Ask a question across your files and email, and get an answer with the file and 
 
 ## What it does
 
+- **Agentic search:** the model plans several searches, checks the results and searches again.
+- **MCP server:** search your sources from Claude Desktop ([setup](mcp-server/README.md)).
 - Upload PDF, DOCX, TXT, CSV or XLSX files (up to 25 MB each).
 - Connect a mailbox over IMAP (read-only) and search it with your files.
 - Answers stream in with numbered citations. If the answer is not in your sources, it says so.
@@ -30,6 +32,18 @@ question
 
 Files are indexed earlier: **upload → parse → chunk (about 2,000 characters, 250 overlap) → store in Postgres and ChromaDB**.
 
+## Search accuracy
+
+Measured by `python -m eval.benchmark` (run from `backend/`): 12 made-up product manuals that
+look alike, 60 chunks, 60 questions. No reranker.
+
+| Search | Right passage first | In the top 5 | MRR |
+|---|---|---|---|
+| Vector only | 58% | 98% | 0.72 |
+| Vector + BM25 (used by the app) | 73% | 100% | 0.85 |
+
+These measure search on a small synthetic set, not the accuracy of written answers.
+
 ## Stack
 
 | Part | Used here |
@@ -47,6 +61,7 @@ Files are indexed earlier: **upload → parse → chunk (about 2,000 characters,
 | `backend/app/api/v1/` | HTTP endpoints |
 | `backend/app/ingestion/` | Parsers, chunking, email sync |
 | `backend/app/retrieval/` | Vector search, BM25, fusion, reranker |
+| `mcp-server/` | MCP server for other AI apps |
 | `backend/app/llm/` | Prompts, providers, streaming, citations |
 | `backend/app/services/` | Business logic |
 | `backend/tests/` | Backend tests |
@@ -92,5 +107,5 @@ make test
 
 ## Roadmap
 
-Next: published accuracy numbers, then an MCP server and agentic search.
+Next: judging the written answers, running the reranker in production and durable file storage.
 The full plan, with the reason and the finish line for each task, is in [ROADMAP.md](ROADMAP.md).

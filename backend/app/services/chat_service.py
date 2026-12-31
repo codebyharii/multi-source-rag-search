@@ -6,7 +6,7 @@ import json
 import re
 import time
 from collections.abc import AsyncIterator
-from typing import Any
+from typing import Any, cast
 
 import structlog
 from sqlalchemy import select
@@ -21,8 +21,9 @@ from app.llm.streaming import format_sse_event
 from app.models.chunk import Chunk
 from app.models.conversation import Conversation
 from app.models.message import Message
+from app.retrieval.agentic import agentic_retrieve
 from app.retrieval.hybrid import hybrid_retrieve, with_document_openings
-from app.retrieval.vector_store import VectorStore, get_vector_store
+from app.retrieval.vector_store import RetrievedChunk, VectorStore, get_vector_store
 from app.schemas.chat import AskFilters
 
 logger = structlog.get_logger(__name__)
@@ -102,6 +103,7 @@ async def stream_ask_response(
     settings: Settings,
     vector_store: VectorStore | None = None,
     llm_client: LLMClient | None = None,
+    agentic: bool = False,
 ) -> AsyncIterator[str]:
     """
     Execute the full /ask RAG pipeline and yield SSE events:
@@ -148,16 +150,28 @@ async def stream_ask_response(
     store = vector_store or get_vector_store(settings)
     filter_dict = filters.model_dump(exclude_none=True) if filters else None
     retrieval_start = time.perf_counter()
-    try:
-        chunks = await hybrid_retrieve(
+    async def search(query: str) -> list[RetrievedChunk]:
+        return await hybrid_retrieve(
             user_id=user_id,
-            query_text=question,
+            query_text=query,
             db=db,
             vector_store=store,
             settings=settings,
             filters=filter_dict,
             top_k=settings.retrieval_top_k,
         )
+
+    try:
+        if agentic:
+            chunks = []
+            planner = llm_client or get_llm_client(settings)
+            async for kind, value in agentic_retrieve(question, planner, search):
+                if kind == "step":
+                    yield format_sse_event("step", {"text": value})
+                else:
+                    chunks = cast("list[RetrievedChunk]", value)
+        else:
+            chunks = await search(question)
         chunks = await with_document_openings(user_id, chunks, db, filter_dict)
     except Exception as exc:
         logger.error("retrieval_failed", error=sanitize_llm_error(exc))

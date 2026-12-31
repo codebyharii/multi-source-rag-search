@@ -11,6 +11,8 @@ from app.core.deps import get_current_user
 from app.core.rate_limit import rate_limit
 from app.db import get_db
 from app.models.user import User
+from app.retrieval.hybrid import hybrid_retrieve
+from app.retrieval.vector_store import get_vector_store
 from app.schemas.chat import (
     AskRequest,
     CompleteLocalAskRequest,
@@ -19,6 +21,9 @@ from app.schemas.chat import (
     FeedbackRequest,
     MessageResponse,
     RetrieveResponse,
+    SearchHit,
+    SearchRequest,
+    SearchResponse,
     SuggestionsRequest,
     SuggestionsResponse,
 )
@@ -52,6 +57,7 @@ async def ask_question(
         filters=payload.filters,
         db=db,
         settings=settings,
+        agentic=payload.agentic,
     )
     return StreamingResponse(
         generator,
@@ -60,6 +66,40 @@ async def ask_question(
             "Cache-Control": "no-cache",
             "Connection": "keep-alive",
         },
+    )
+
+
+@router.post(
+    "/search",
+    response_model=SearchResponse,
+    dependencies=[Depends(rate_limit(max_requests=30, window_seconds=60))],
+)
+async def search_sources(
+    payload: SearchRequest,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+    settings: Settings = Depends(get_settings),
+) -> SearchResponse:
+    """Return the best passages for a query. Saves nothing and calls no language model."""
+    chunks = await hybrid_retrieve(
+        user_id=current_user.id,
+        query_text=payload.query.strip(),
+        db=db,
+        vector_store=get_vector_store(settings),
+        settings=settings,
+        top_k=payload.top_k,
+    )
+    return SearchResponse(
+        results=[
+            SearchHit(
+                document_id=str(c.metadata.get("document_id", "")),
+                filename=str(c.metadata.get("filename", "")),
+                page=int(c.metadata.get("page", 1) or 1),
+                source_type=str(c.metadata.get("source_type", "file")),
+                text=c.text,
+            )
+            for c in chunks
+        ]
     )
 
 

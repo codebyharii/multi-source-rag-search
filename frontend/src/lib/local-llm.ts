@@ -11,16 +11,22 @@ export const DEFAULT_LOCAL_MODEL: LocalModelConfig = {
   model: "",
 };
 
+/** Ollama `:cloud` models run on Ollama's servers, so they must never be offered as "Local". */
+export function isCloudModel(name: string): boolean {
+  return /[:-]cloud$/i.test(name.trim());
+}
+
 export function loadLocalModelConfig(): LocalModelConfig {
   if (typeof window === "undefined") return DEFAULT_LOCAL_MODEL;
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (!raw) return DEFAULT_LOCAL_MODEL;
     const parsed = JSON.parse(raw) as Partial<LocalModelConfig>;
+    const cloud = isCloudModel(parsed.model ?? "");
     return {
-      enabled: Boolean(parsed.enabled),
+      enabled: Boolean(parsed.enabled) && !cloud,
       baseUrl: parsed.baseUrl?.trim() || DEFAULT_LOCAL_MODEL.baseUrl,
-      model: parsed.model?.trim() || "",
+      model: cloud ? "" : parsed.model?.trim() || "",
     };
   } catch {
     return DEFAULT_LOCAL_MODEL;
@@ -41,7 +47,7 @@ export async function fetchOllamaModels(baseUrl: string): Promise<string[]> {
   const res = await fetch(`${clean}/api/tags`, { method: "GET" });
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   const data = (await res.json()) as { models?: Array<{ name?: string }> };
-  return (data.models ?? []).map((m) => m.name ?? "").filter(Boolean);
+  return (data.models ?? []).map((m) => m.name ?? "").filter((n) => n && !isCloudModel(n));
 }
 
 export async function streamOllamaChat(
@@ -51,6 +57,7 @@ export async function streamOllamaChat(
   signal: AbortSignal,
   onToken: (text: string) => void,
 ): Promise<void> {
+  if (isCloudModel(model)) throw new Error("That model runs on Ollama's cloud, not on your computer. Choose a downloaded model.");
   const clean = baseUrl.trim().replace(/\/+$/, "");
   const res = await fetch(`${clean}/api/chat`, {
     method: "POST",

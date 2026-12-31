@@ -131,6 +131,7 @@ export interface AskFiltersPayload {
 
 export interface AskHandlers {
   onCitations: (items: ApiCitation[]) => void;
+  onStep?: (text: string) => void;
   onToken: (text: string) => void;
   onDone: (info: { message_id: string; conversation_id: string; usage: Record<string, number>; latency_ms: number }) => void;
   onError: (message: string) => void;
@@ -187,7 +188,7 @@ export async function fetchQuestionSuggestions(body: {
 }
 
 export async function streamAsk(
-  body: { question: string; conversation_id?: string; filters?: AskFiltersPayload },
+  body: { question: string; conversation_id?: string; filters?: AskFiltersPayload; agentic?: boolean },
   handlers: AskHandlers,
   signal: AbortSignal,
 ): Promise<void> {
@@ -215,7 +216,8 @@ export async function streamAsk(
     } catch {
       return;
     }
-    if (event === "citations") handlers.onCitations(payload as ApiCitation[]);
+    if (event === "step") handlers.onStep?.((payload as { text: string }).text ?? "");
+    else if (event === "citations") handlers.onCitations(payload as ApiCitation[]);
     else if (event === "token") handlers.onToken((payload as { text: string }).text ?? "");
     else if (event === "done") handlers.onDone(payload as Parameters<AskHandlers["onDone"]>[0]);
     else if (event === "error") handlers.onError((payload as { message?: string }).message ?? "The model failed to respond.");

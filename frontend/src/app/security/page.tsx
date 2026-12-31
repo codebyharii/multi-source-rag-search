@@ -17,6 +17,7 @@ export default function Page() {
         { icon: Lock, title: "Passwords are hashed", text: "Account passwords are stored as bcrypt hashes. Mailbox app passwords are encrypted before they are saved." },
         { icon: Mail, title: "Email is read-only", text: "The app reads your inbox to index it. It does not send, edit or delete messages." },
         { icon: Trash2, title: "Disconnect removes the index", text: "Disconnecting a mailbox deletes the emails and search vectors that were indexed from it." },
+        { icon: KeyRound, title: "Connected AI apps", text: "If you add the MCP server, the passages it returns go to that app and its model provider. It can only read, and you can remove it at any time." },
         { icon: Bot, title: "AI providers see excerpts", text: "To answer, your question and the matching passages go to a third-party model provider under its own terms." },
       ]}
       qaTitle="Straight answers"

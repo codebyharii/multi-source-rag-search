@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Cpu, FileUp, Filter, Mail, MessageSquare, PanelLeft } from "lucide-react";
+import { Bot, Cpu, FileUp, Filter, Mail, MessageSquare, PanelLeft, Plug } from "lucide-react";
 import { ContentPage } from "@/components/site/content-page";
 
 export const metadata: Metadata = { title: "Help", description: "Get your first cited answer and fix common problems." };
@@ -18,6 +18,8 @@ export default function Page() {
         { icon: MessageSquare, title: "Ask a question", text: "Open Chat and type. Numbers in the answer link to the source." },
         { icon: Filter, title: "Narrow the search", text: "Use the filters above the chat box to choose files or email, a date range or specific documents." },
         { icon: Cpu, title: "Use a local model", text: "Run Ollama, allow this site in OLLAMA_ORIGINS, then choose Connect local model in the chat bar." },
+        { icon: Bot, title: "Try agentic search", text: "In Cloud AI mode, switch on Agentic above the chat box. It is slower and uses more model calls, but helps with questions that have several parts." },
+        { icon: Plug, title: "Use it from Claude Desktop", text: "Add the MCP server from the mcp-server folder of the code. Its README has the settings to paste in." },
         { icon: PanelLeft, title: "Make room", text: "Press Cmd+B or Ctrl+B to shrink the menu. The button in the header hides chat history." },
       ]}
       qaTitle="Troubleshooting"

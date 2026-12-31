@@ -509,9 +509,14 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
         return;
       }
 
+      const steps: string[] = [];
       streamAsk(
-        { question: text, conversation_id: conv?.serverId, filters: toApiFilters(filters, docsRef.current) },
+        { question: text, conversation_id: conv?.serverId, filters: toApiFilters(filters, docsRef.current), agentic: filters.agentic },
         {
+          onStep: (step) => {
+            steps.push(step);
+            patchMessage(convId, botId, { steps: [...steps] });
+          },
           onCitations: (items) => {
             citations = items.map(mapCitation);
             patchMessage(convId, botId, { citations: citations.length ? citations : undefined });

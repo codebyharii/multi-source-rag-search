@@ -17,12 +17,8 @@ const FEATURES = [
   { icon: Filter, title: "Multi-document filters", text: "Narrow by source type, date range, or select multiple specific documents when you want answers only from those files." },
   { icon: Cpu, title: "Connect local models (Ollama)", text: "Switch between Cloud AI and your own local Ollama model right from the chat bar—run Llama, Gemma, or Qwen locally with zero API cost." },
   { icon: Zap, title: "Streaming & smart suggestions", text: "Tokens stream live with source cards, plus dynamic follow-up question suggestions grounded in your selected documents." },
-];
-
-/* Planned, not built. They also fill the last row of the 3-column grid. */
-const COMING_SOON = [
-  { icon: Bot, title: "Agentic search", text: "The assistant will plan for itself: decide when to search, what to search for, and look again if the first try falls short." },
-  { icon: Plug, title: "MCP server", text: "Ask your indexed files and email from Claude Desktop and other AI apps that support the Model Context Protocol." },
+  { icon: Bot, title: "Agentic search", text: "Switch it on and the AI plans its own searches, shows each step, checks what came back and searches again if it is not enough." },
+  { icon: Plug, title: "MCP server", text: "Search your indexed files and email from Claude Desktop and other apps that support the Model Context Protocol." },
 ];
 
 const SECURITY = [
@@ -36,7 +32,7 @@ const FAQ = [
   { q: "Can the assistant make things up?", a: "It is instructed to answer only from retrieved passages and to say when the answer is not in your sources. Every claim carries a citation you can open and check." },
   { q: "Who can see my documents and email?", a: "Only you. Retrieval is filtered by your user ID before search runs, mailbox credentials are encrypted, and disconnecting a source deletes everything indexed from it." },
   { q: "Is my data used to train models?", a: "We do not train models on your content. To answer a question, the question and relevant passages are sent to a third-party AI provider, whose own terms apply. Some free plans may use that data to improve their services, so avoid uploading sensitive information, or connect a local model." },
-  { q: "How do you measure answer quality?", a: "A built-in evaluation page runs a fixed question set and reports hit-rate, MRR and faithfulness, so changes to retrieval can be compared before they ship." },
+  { q: "How do you measure answer quality?", a: "Search is measured with hit-rate and MRR on a public benchmark in the code. On 60 questions over made-up documents, the right passage was in the top 5 every time and ranked first 73% of the time. That measures search, not the written answer." },
 ];
 
 export default function Landing() {
@@ -128,19 +124,6 @@ export default function Landing() {
                 <div className="flex h-10 w-10 items-center justify-center rounded-[10px] bg-primary-soft text-primary-soft-fg transition-transform duration-300 group-hover:-translate-y-1 group-hover:scale-110"><Icon className="h-5 w-5" /></div>
                 <h3 className="mt-5 text-base font-bold">{title}</h3>
                 <p className="mt-2 text-sm leading-relaxed text-muted">{text}</p>
-              </div>
-            ))}
-            {COMING_SOON.map(({ icon: Icon, title, text }, i) => (
-              <div key={title} className={`group relative overflow-hidden bg-primary-soft p-7 ${i === COMING_SOON.length - 1 ? "sm:col-span-2 lg:col-span-1" : ""}`}>
-                <div className="bg-dots pointer-events-none absolute inset-0 opacity-60" aria-hidden />
-                <div className="relative">
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="flex h-10 w-10 items-center justify-center rounded-[10px] border border-dashed border-primary bg-surface text-primary transition-transform duration-300 group-hover:-translate-y-1 group-hover:scale-110"><Icon className="h-5 w-5" /></div>
-                    <span className="inline-flex items-center gap-1.5 rounded-full bg-primary px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-white"><span className="h-1.5 w-1.5 animate-pulse rounded-full bg-white" />Coming soon</span>
-                  </div>
-                  <h3 className="mt-5 text-base font-bold">{title}</h3>
-                  <p className="mt-2 text-sm leading-relaxed text-muted">{text}</p>
-                </div>
               </div>
             ))}
           </div>

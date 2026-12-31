@@ -140,6 +140,18 @@ export const ASK_FLOW: Step[] = [
 
 export const TOPICS: Step[] = [
   {
+    id: "agentic", title: "Agentic search", short: "The model plans the search",
+    what: ["Turn on Agentic in the chat bar (Cloud AI mode).", "The model writes up to 3 search queries. Your own question is always searched too.", "It reads short extracts of the results and may search once more.", "Each step is shown above the answer."],
+    why: ["One search can miss when a question has several parts or uses different words from the document.", "Rounds are capped at 2 so cost and time stay bounded. If planning fails, a normal search still runs."],
+    where: ["backend/app/retrieval/agentic.py", "backend/app/services/chat_service.py"],
+  },
+  {
+    id: "mcp", title: "MCP server", short: "Use Recall from other AI apps",
+    what: ["A small Python program that Claude Desktop or another MCP app starts.", "Two read-only tools: search_sources and list_documents.", "It signs in with your account and calls POST /api/v1/search, which saves nothing and calls no model."],
+    why: ["The Model Context Protocol is a shared way for AI apps to use outside tools.", "Read-only tools cannot change or delete your data."],
+    where: ["mcp-server/recall_mcp.py", "mcp-server/README.md", "backend/app/api/v1/chat.py"],
+  },
+  {
     id: "auth", title: "Login and sessions", short: "Tokens and cookies",
     what: ["Passwords are stored as bcrypt hashes. Google sign-in also works.", "Access token: 15 minutes, held in browser memory.", "Refresh token: httpOnly cookie, replaced on each use. A password reset revokes all of them."],
     why: ["Scripts cannot read an httpOnly cookie.", "A short access token limits the damage if it leaks."],
@@ -186,10 +198,8 @@ export const TABLES: [string, string, string][] = [
 ];
 
 export const UPCOMING: [string, string][] = [
-  ["Agentic RAG", "The model decides when and what to search."],
   ["Query rewriting and multi-query", "Better search from vague questions."],
   ["Cost, latency and token dashboard", "See what each answer costs."],
-  ["MCP server", "Use your indexed files from Claude Desktop."],
   ["Feedback loop", "Thumbs up and down grow the evaluation set."],
   ["Google Drive and Notion connectors", "More places to search."],
   ["Observability traces", "Follow one request through every step."],

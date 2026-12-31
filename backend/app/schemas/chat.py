@@ -26,6 +26,26 @@ class AskRequest(BaseModel):
     question: str = Field(min_length=1, max_length=4000)
     conversation_id:Optional[ str ] = None
     filters:Optional[ AskFilters ] = None
+    agentic: bool = False
+
+
+class SearchRequest(BaseModel):
+    """Read-only search: returns passages without writing an answer."""
+
+    query: str = Field(min_length=1, max_length=1000)
+    top_k: int = Field(default=5, ge=1, le=10)
+
+
+class SearchHit(BaseModel):
+    document_id: str
+    filename: str
+    page: int
+    source_type: str
+    text: str
+
+
+class SearchResponse(BaseModel):
+    results: list[SearchHit]
 
 
 class CitationSchema(BaseModel):

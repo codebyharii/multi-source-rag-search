@@ -39,6 +39,14 @@ export function MessageBubble({ message, onCite, onFeedback }: { message: Messag
     <div className="animate-fade-up flex gap-3">
       <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary-soft text-primary-soft-fg"><Sparkles className="h-3.5 w-3.5" /></div>
       <div className="min-w-0 flex-1">
+        {!!message.steps?.length && (
+          <details className="mb-2 text-xs text-muted" open={thinking || undefined}>
+            <summary className="cursor-pointer font-medium">Agentic search · {message.steps.length} steps</summary>
+            <ol className="mt-1.5 space-y-1 border-l-2 border-primary/30 pl-3" aria-live="polite">
+              {message.steps.map((s, i) => <li key={i} className="animate-fade-up">{s}</li>)}
+            </ol>
+          </details>
+        )}
         {thinking ? (
           <div className="flex items-center gap-2 py-1 text-sm text-muted" role="status">
             <span className="flex gap-1">{[0, 1, 2].map((i) => <span key={i} className="h-1.5 w-1.5 animate-bounce rounded-full bg-primary" style={{ animationDelay: `${i * 120}ms` }} />)}</span>

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Check, ChevronDown, Cloud, Cpu, FileText, Mail, RefreshCw } from "lucide-react";
+import { Bot, Check, ChevronDown, Cloud, Cpu, FileText, Mail, RefreshCw } from "lucide-react";
 import { useData } from "@/lib/data-store";
 import { fetchOllamaModels } from "@/lib/local-llm";
 import { cn } from "@/lib/cn";
@@ -95,6 +95,18 @@ export function FilterBar({ filters, onChange }: { filters: Filters; onChange: (
         <option value="30d">Last 30 days</option>
         <option value="1y">Last year</option>
       </select>
+
+      <button
+        type="button"
+        onClick={() => onChange({ ...filters, agentic: !filters.agentic })}
+        disabled={localModel.enabled}
+        aria-pressed={!!filters.agentic && !localModel.enabled}
+        title={localModel.enabled ? "Agentic search needs Cloud AI mode" : "The AI plans its own searches and checks the results. Slower, and uses more model calls."}
+        className={cn("inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-full border px-2.5 text-xs font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50",
+          filters.agentic && !localModel.enabled ? "border-primary/40 bg-primary-soft text-primary-soft-fg" : "border-border text-muted hover:bg-surface-2")}
+      >
+        <Bot className="h-3 w-3" />Agentic
+      </button>
 
       <div ref={popRef} className="relative">
         <button

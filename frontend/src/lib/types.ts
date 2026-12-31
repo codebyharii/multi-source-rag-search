@@ -48,6 +48,8 @@ export interface Message {
   citations?: Citation[];
   createdAt: string;
   streaming?: boolean;
+  /** What agentic search did, shown above the answer. Not saved. */
+  steps?: string[];
   latencyMs?: number;
   tokens?: number;
   feedback?: "up" | "down" | null;
@@ -68,6 +70,8 @@ export interface Filters {
   sourceTypes: SourceType[];
   range: DateRange;
   docIds: string[];
+  /** Let the model plan and repeat searches. Cloud models only. */
+  agentic?: boolean;
 }
 
 export interface EmailAccount {

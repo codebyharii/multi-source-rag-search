@@ -24,6 +24,10 @@ export function ChatView({ conversationId }: { conversationId: string | null }) 
   const router = useRouter();
   const { ready, documents, conversations, createConversation, loadConversation, sendMessage, stopGeneration, setFeedback, isGenerating } = useData();
   const [filters, setFilters] = useState<Filters>(defaultFilters);
+  // The page remounts when a new chat gets its address, so remember the Agentic switch.
+  useEffect(() => {
+    if (window.sessionStorage.getItem("recall-agentic") === "1") setFilters((f) => ({ ...f, agentic: true }));
+  }, []);
   const [citation, setCitation] = useState<Citation | null>(null);
   const [suggestions, setSuggestions] = useState<string[]>([]);
   const bottom = useRef<HTMLDivElement>(null);
@@ -131,7 +135,10 @@ export function ChatView({ conversationId }: { conversationId: string | null }) 
             </div>
           )}
         </div>
-        <Composer generating={generating} filters={filters} suggestions={suggestions} onFilters={setFilters} onSend={send} onStop={() => conversationId && stopGeneration(conversationId)} />
+        <Composer generating={generating} filters={filters} suggestions={suggestions} onFilters={(f) => {
+          window.sessionStorage.setItem("recall-agentic", f.agentic ? "1" : "0");
+          setFilters(f);
+        }} onSend={send} onStop={() => conversationId && stopGeneration(conversationId)} />
       </div>
       {citation && <SourcePanel citation={citation} onClose={() => setCitation(null)} />}
     </div>
