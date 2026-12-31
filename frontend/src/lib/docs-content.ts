@@ -138,6 +138,42 @@ export const ASK_FLOW: Step[] = [
   },
 ];
 
+/** The path when another AI app is connected over MCP: Recall only searches, their model writes. */
+export const MCP_FLOW: Step[] = [
+  {
+    id: "mcp-ask", title: "Ask in your AI app", short: "Claude Desktop or another",
+    what: ["You type in the other app, not on the Recall website.", "The app knows two Recall tools: search_sources and list_documents."],
+    why: ["You can use your documents inside the assistant you already work in."],
+    where: ["mcp-server/README.md"],
+  },
+  {
+    id: "mcp-tool", title: "Tool call", short: "MCP server on your computer",
+    what: ["The app decides it needs your files and calls search_sources.", "The call goes to a small Python program on your computer, over standard input and output."],
+    why: ["MCP is one shared format, so one server works with many apps."],
+    where: ["mcp-server/recall_mcp.py"],
+  },
+  {
+    id: "mcp-api", title: "Sign in and search", short: "POST /api/v1/search",
+    what: ["The program signs in with your account and calls the search endpoint.", "Limit: 30 searches a minute. These searches do not count towards the question limit."],
+    why: ["The endpoint only reads. It saves no chat and calls no Recall model."],
+    where: ["backend/app/api/v1/chat.py"],
+  },
+  {
+    id: "mcp-search", title: "Hybrid search", short: "Meaning + keywords",
+    what: ["The same vector and BM25 search as the website, limited to your user_id.", "The best passages go back with file name and page."],
+    why: ["One search engine for both paths, so results match."],
+    where: ["backend/app/retrieval/hybrid.py"],
+    videos: [V.bm25],
+  },
+  {
+    id: "mcp-answer", title: "Their model answers", short: "In the other app",
+    what: ["The other app's model reads the passages and writes the reply.", "Recall's prompt rules and citation check do not apply here."],
+    why: ["Know the trade-off: the passages are sent to that app, and it controls the answer."],
+    where: ["mcp-server/recall_mcp.py"],
+    videos: [V.llm],
+  },
+];
+
 export const TOPICS: Step[] = [
   {
     id: "agentic", title: "Agentic search", short: "The model plans the search",

@@ -10,6 +10,7 @@ import {
   Layers,
   Lock,
   Mail,
+  Plug,
   Quote,
   RotateCcw,
   ShieldCheck,
@@ -228,6 +229,45 @@ const EDGES: Array<{ from: string; to: string; revealStage: number; hotStages: n
   { from: "cited-answer", to: "eval-metrics", revealStage: 4, hotStages: [4] },
 ];
 
+// With an AI app connected over MCP, search stays the same but that app's model writes the answer.
+const MCP_CAPTIONS: Record<number, string> = {
+  3: "MCP connected: your AI app calls search_sources, and the MCP server runs the same hybrid search.",
+  4: "The passages go back to your AI app. Its model writes the answer, so no Recall model is used.",
+  5: "Live trace: You ask in your AI app → Recall searches → that app answers from your passages.",
+};
+
+const node = (n: Omit<FlowNode, "revealStage" | "hotStages">, stage: number): FlowNode => ({ ...n, revealStage: stage, hotStages: [stage, 5] });
+
+const MCP_LANES: Record<string, Swimlane> = {
+  // POST /search returns the matching passages only, without the document openings the chat adds
+  retrieve: {
+    ...SWIMLANES[1],
+    nodes: SWIMLANES[1].nodes.map((n) => (n.id === "reranker" ? { ...n, detail: "Best 5 passages, with file name and page." } : n)),
+  },
+  generate: {
+    id: "generate",
+    label: "MCP CONNECTION",
+    nodes: [
+      node({ id: "mcp-server", title: "MCP Server", badge: "4", detail: "Runs on your computer. Signs in and calls POST /search, read only.", tags: ["search_sources"], variant: "engine", icon: Plug }, 3),
+      node({ id: "mcp-app", title: "Your AI App", detail: "Claude Desktop or another MCP client. Its own model writes.", tags: ["MCP client"], variant: "ai", icon: Cpu }, 3),
+    ],
+  },
+  output: {
+    id: "output",
+    label: "OUTPUT",
+    nodes: [
+      node({ id: "app-answer", title: "Answer in that app", badge: "5", detail: "Built from your passages, with file names and pages available to it.", tags: ["Outside Recall"], variant: "output", icon: Quote }, 4),
+    ],
+  },
+};
+
+const MCP_EDGES = [
+  ...EDGES.filter((e) => !["cloud-llm", "local-llm", "cited-answer"].includes(e.to) && e.from !== "cited-answer"),
+  { from: "reranker", to: "mcp-server", revealStage: 3, hotStages: [3, 5] },
+  { from: "mcp-server", to: "mcp-app", revealStage: 3, hotStages: [3, 5] },
+  { from: "mcp-app", to: "app-answer", revealStage: 4, hotStages: [4, 5] },
+];
+
 const SECURITY_ITEMS = [
   { icon: ShieldCheck, label: "user_id isolated" },
   { icon: Lock, label: "Fernet IMAP keys" },
@@ -245,6 +285,8 @@ export function RagFlowDiagram() {
   const [stage, setStage] = useState(0);
   const [playing, setPlaying] = useState(true);
   const [showDetails, setShowDetails] = useState(false);
+  const [mcp, setMcp] = useState(false);
+  const lanes = SWIMLANES.map((lane) => (mcp && MCP_LANES[lane.id]) || lane);
   const [wires, setWires] = useState<WirePath[]>([]);
 
   const [hovering, setHovering] = useState(false);
@@ -268,7 +310,7 @@ export function RagFlowDiagram() {
     const cRect = canvas.getBoundingClientRect();
     const next: WirePath[] = [];
 
-    for (const edge of EDGES) {
+    for (const edge of mcp ? MCP_EDGES : EDGES) {
       const fromEl = nodeRefs.current[edge.from];
       const toEl = nodeRefs.current[edge.to];
       if (!fromEl || !toEl) continue;
@@ -301,7 +343,7 @@ export function RagFlowDiagram() {
       });
     }
     setWires(next);
-  }, [stage]);
+  }, [stage, mcp]);
 
   useLayoutEffect(() => {
     recomputeWires();
@@ -402,7 +444,7 @@ export function RagFlowDiagram() {
           <span className="shrink-0 font-mono text-xs font-semibold text-muted">
             {STAGES[stage].step}
           </span>
-          <p className="text-sm font-medium text-foreground">{STAGES[stage].caption}</p>
+          <p className="text-sm font-medium text-foreground">{(mcp && MCP_CAPTIONS[stage]) || STAGES[stage].caption}</p>
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
@@ -429,6 +471,19 @@ export function RagFlowDiagram() {
               );
             })}
           </div>
+
+          <button
+            type="button"
+            aria-pressed={mcp}
+            onClick={() => { setMcp((v) => !v); setStage(3); setPlaying(true); }}
+            className={cn(
+              "inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-[7px] border px-2.5 font-mono text-[11px] font-semibold uppercase tracking-wider transition-colors",
+              mcp ? "border-primary bg-primary text-white" : "border-border bg-surface text-foreground hover:bg-surface-2",
+            )}
+          >
+            <Plug className="h-3 w-3" />
+            {mcp ? "MCP connected" : "Connect MCP"}
+          </button>
 
           <button
             type="button"
@@ -550,7 +605,7 @@ export function RagFlowDiagram() {
 
           {/* 4 Swimlanes */}
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {SWIMLANES.map((lane) => (
+            {lanes.map((lane) => (
               <div
                 key={lane.id}
                 className="flex flex-col gap-2.5 rounded-[10px] border border-dashed border-border bg-background/80 p-3"

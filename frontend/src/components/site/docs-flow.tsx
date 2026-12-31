@@ -5,12 +5,13 @@ import { ArrowLeft, ArrowRight, Pause, Play } from "lucide-react";
 import { Modal } from "@/components/ui/modal";
 import { Button } from "@/components/ui/button";
 import { StepBody } from "@/components/site/step-body";
-import { ASK_FLOW, UPLOAD_FLOW } from "@/lib/docs-content";
+import { ASK_FLOW, MCP_FLOW, UPLOAD_FLOW } from "@/lib/docs-content";
 import { cn } from "@/lib/cn";
 
 const FLOWS = [
   { key: "ask", label: "Question → answer", steps: ASK_FLOW },
   { key: "upload", label: "Upload → searchable", steps: UPLOAD_FLOW },
+  { key: "mcp", label: "MCP → other AI app", steps: MCP_FLOW },
 ];
 
 export function DocsFlow() {
@@ -34,7 +35,7 @@ export function DocsFlow() {
   return (
     <div data-noprint>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="inline-flex rounded-[10px] border border-border bg-surface p-1">
+        <div className="inline-flex flex-wrap rounded-[10px] border border-border bg-surface p-1">
           {FLOWS.map((f, i) => (
             <button key={f.key} type="button" aria-pressed={flow === i} onClick={() => { setFlow(i); setActive(0); }} className={cn("cursor-pointer rounded-[7px] px-3 py-1.5 text-sm font-medium transition-colors", flow === i ? "bg-primary text-white" : "text-muted hover:text-foreground")}>{f.label}</button>
           ))}
