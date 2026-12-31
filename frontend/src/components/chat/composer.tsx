@@ -92,71 +92,73 @@ export function Composer({ usage, generating, filters, suggestions = [], onFilte
         )}
         <FilterBar filters={filters} onChange={onFilters} />
 
-        <div
-          onDragOver={(e) => { e.preventDefault(); setDrag(true); }}
-          onDragLeave={() => setDrag(false)}
-          onDrop={(e) => { e.preventDefault(); setDrag(false); addFiles(e.dataTransfer.files); }}
-          className={cn("rounded-[12px] border bg-surface transition-colors focus-within:border-primary focus-within:ring-2 focus-within:ring-[var(--ring)]", drag ? "border-primary bg-primary-soft" : "border-border")}
-        >
-          {(chips.length > 0 || scopedDocs.length > 0) && (
-            <ul className="flex flex-wrap gap-2 border-b border-border p-2.5" aria-label="Attached files">
-              {scopedDocs.map((d) => (
-                <li key={d.id} className="animate-fade-up flex max-w-[260px] items-center gap-2 rounded-[8px] border border-primary/30 bg-primary-soft/50 py-1.5 pl-2 pr-1.5 text-xs">
-                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[6px] bg-primary-soft text-primary-soft-fg"><FileText className="h-3.5 w-3.5" /></span>
-                  <span className="min-w-0">
-                    <span className="block truncate font-medium">{d.filename}</span>
-                    <span className="flex items-center gap-1 text-muted">
-                      <CheckCircle2 className="h-3 w-3 text-success" />Selected
-                    </span>
-                  </span>
-                  <button type="button" aria-label={`Clear ${d.filename}`} onClick={() => onFilters({ ...filters, docIds: filters.docIds.filter((x) => x !== d.id) })} className="shrink-0 cursor-pointer rounded p-1 text-muted hover:bg-surface-2 hover:text-foreground"><X className="h-3.5 w-3.5" /></button>
-                </li>
-              ))}
-              {chips.map((d) => {
-                const busy = d.status === "queued" || d.status === "processing";
-                return (
-                  <li key={d.id} className="animate-fade-up flex max-w-[240px] items-center gap-2 rounded-[8px] border border-border bg-background py-1.5 pl-2 pr-1.5 text-xs">
+        <div className="flex items-end gap-2 sm:gap-3">
+          <div
+            onDragOver={(e) => { e.preventDefault(); setDrag(true); }}
+            onDragLeave={() => setDrag(false)}
+            onDrop={(e) => { e.preventDefault(); setDrag(false); addFiles(e.dataTransfer.files); }}
+            className={cn("min-w-0 flex-1 rounded-[12px] border bg-surface transition-colors focus-within:border-primary focus-within:ring-2 focus-within:ring-[var(--ring)]", drag ? "border-primary bg-primary-soft" : "border-border")}
+          >
+            {(chips.length > 0 || scopedDocs.length > 0) && (
+              <ul className="flex flex-wrap gap-2 border-b border-border p-2.5" aria-label="Attached files">
+                {scopedDocs.map((d) => (
+                  <li key={d.id} className="animate-fade-up flex max-w-[260px] items-center gap-2 rounded-[8px] border border-primary/30 bg-primary-soft/50 py-1.5 pl-2 pr-1.5 text-xs">
                     <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[6px] bg-primary-soft text-primary-soft-fg"><FileText className="h-3.5 w-3.5" /></span>
                     <span className="min-w-0">
                       <span className="block truncate font-medium">{d.filename}</span>
-                      <span className={cn("flex items-center gap-1", d.status === "failed" ? "text-danger" : "text-muted")}>
-                        {busy ? <><Loader2 className="h-3 w-3 animate-spin" />Processing {d.progress}%</> : d.status === "failed" ? <><AlertCircle className="h-3 w-3" />Failed</> : <><CheckCircle2 className="h-3 w-3 text-success" />Ready</>}
+                      <span className="flex items-center gap-1 text-muted">
+                        <CheckCircle2 className="h-3 w-3 text-success" />Selected
                       </span>
                     </span>
-                    <button type="button" aria-label={`Remove ${d.filename}`} onClick={() => setAttached((p) => p.filter((x) => x !== d.id))} className="shrink-0 cursor-pointer rounded p-1 text-muted hover:bg-surface-2 hover:text-foreground"><X className="h-3.5 w-3.5" /></button>
+                    <button type="button" aria-label={`Clear ${d.filename}`} onClick={() => onFilters({ ...filters, docIds: filters.docIds.filter((x) => x !== d.id) })} className="shrink-0 cursor-pointer rounded p-1 text-muted hover:bg-surface-2 hover:text-foreground"><X className="h-3.5 w-3.5" /></button>
                   </li>
-                );
-              })}
-            </ul>
-          )}
-
-          <div className="flex items-end gap-1.5 p-2">
-            <button type="button" onClick={() => fileRef.current?.click()} aria-label="Attach files" title={`Attach files (${ALLOWED_EXT.join(", ")}, up to ${MAX_SIZE_MB} MB)`} className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-[8px] text-muted transition-colors hover:bg-surface-2 hover:text-foreground">
-              <Paperclip className="h-[18px] w-[18px]" />
-            </button>
-            <input ref={fileRef} type="file" multiple accept={ALLOWED_EXT.join(",")} className="hidden" aria-label="Upload files" onChange={(e) => { addFiles(e.target.files); e.target.value = ""; }} />
-            <textarea
-              ref={ref}
-              rows={1}
-              value={text}
-              onChange={(e) => setText(e.target.value)}
-              onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); submit(); } }}
-              placeholder={drag ? "Drop files to attach…" : "Ask about your documents and email…"}
-              aria-label="Message"
-              className="max-h-[180px] flex-1 resize-none bg-transparent px-1 py-2 text-sm placeholder:text-muted/70 focus:outline-none"
-            />
-            {generating ? (
-              <button onClick={onStop} aria-label="Stop generating" className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-[8px] bg-foreground text-background transition-opacity hover:opacity-80">
-                <Square className="h-3.5 w-3.5 fill-current" />
-              </button>
-            ) : (
-              <button onClick={submit} disabled={!text.trim() || uploading || outOfQuestions} aria-label="Send message" title={uploading ? "Waiting for files to finish processing" : undefined} className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-[8px] bg-primary text-white transition-colors hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-40">
-                <ArrowUp className="h-4 w-4" />
-              </button>
+                ))}
+                {chips.map((d) => {
+                  const busy = d.status === "queued" || d.status === "processing";
+                  return (
+                    <li key={d.id} className="animate-fade-up flex max-w-[240px] items-center gap-2 rounded-[8px] border border-border bg-background py-1.5 pl-2 pr-1.5 text-xs">
+                      <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[6px] bg-primary-soft text-primary-soft-fg"><FileText className="h-3.5 w-3.5" /></span>
+                      <span className="min-w-0">
+                        <span className="block truncate font-medium">{d.filename}</span>
+                        <span className={cn("flex items-center gap-1", d.status === "failed" ? "text-danger" : "text-muted")}>
+                          {busy ? <><Loader2 className="h-3 w-3 animate-spin" />Processing {d.progress}%</> : d.status === "failed" ? <><AlertCircle className="h-3 w-3" />Failed</> : <><CheckCircle2 className="h-3 w-3 text-success" />Ready</>}
+                        </span>
+                      </span>
+                      <button type="button" aria-label={`Remove ${d.filename}`} onClick={() => setAttached((p) => p.filter((x) => x !== d.id))} className="shrink-0 cursor-pointer rounded p-1 text-muted hover:bg-surface-2 hover:text-foreground"><X className="h-3.5 w-3.5" /></button>
+                    </li>
+                  );
+                })}
+              </ul>
             )}
+
+            <div className="flex items-end gap-1.5 p-2">
+              <button type="button" onClick={() => fileRef.current?.click()} aria-label="Attach files" title={`Attach files (${ALLOWED_EXT.join(", ")}, up to ${MAX_SIZE_MB} MB)`} className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-[8px] text-muted transition-colors hover:bg-surface-2 hover:text-foreground">
+                <Paperclip className="h-[18px] w-[18px]" />
+              </button>
+              <input ref={fileRef} type="file" multiple accept={ALLOWED_EXT.join(",")} className="hidden" aria-label="Upload files" onChange={(e) => { addFiles(e.target.files); e.target.value = ""; }} />
+              <textarea
+                ref={ref}
+                rows={1}
+                value={text}
+                onChange={(e) => setText(e.target.value)}
+                onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); submit(); } }}
+                placeholder={drag ? "Drop files to attach…" : "Ask about your documents and email…"}
+                aria-label="Message"
+                className="max-h-[180px] min-w-0 flex-1 resize-none placeholder:truncate bg-transparent px-1 py-2 text-sm placeholder:text-muted/70 focus:outline-none"
+              />
+              {generating ? (
+                <button onClick={onStop} aria-label="Stop generating" className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-[8px] bg-foreground text-background transition-opacity hover:opacity-80">
+                  <Square className="h-3.5 w-3.5 fill-current" />
+                </button>
+              ) : (
+                <button onClick={submit} disabled={!text.trim() || uploading || outOfQuestions} aria-label="Send message" title={uploading ? "Waiting for files to finish processing" : undefined} className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-[8px] bg-primary text-white transition-colors hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-40">
+                  <ArrowUp className="h-4 w-4" />
+                </button>
+              )}
+            </div>
           </div>
+          {usage && <UsageGauge limit={usage.limit} remaining={usage.remaining} />}
         </div>
-        {usage && <UsageGauge limit={usage.limit} remaining={usage.remaining} />}
         <p className="text-center text-[11px] text-muted">{uploading ? "Processing your files. You can send once they are ready." : "Answers are generated only from your sources. Enter to send, Shift+Enter for a new line."}</p>
       </div>
     </div>
