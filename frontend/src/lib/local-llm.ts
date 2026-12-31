@@ -55,11 +55,13 @@ export async function streamOllamaChat(
   const res = await fetch(`${clean}/api/chat`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ model, messages, stream: true }),
+    // Ollama defaults to a 4096-token window, too small for retrieved document text.
+    body: JSON.stringify({ model, messages, stream: true, options: { num_ctx: 16384 } }),
     signal,
   });
   if (!res.ok || !res.body) {
-    throw new Error(`Ollama error (${res.status}). Check that Ollama is running with OLLAMA_ORIGINS allowed.`);
+    const detail = ((await res.json().catch(() => null)) as { error?: string } | null)?.error;
+    throw new Error(`Ollama error (${res.status}): ${detail ?? "check that Ollama is running and allows this site (OLLAMA_ORIGINS)."}`);
   }
   const reader = res.body.getReader();
   const dec = new TextDecoder();

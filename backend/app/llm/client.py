@@ -168,7 +168,13 @@ class OllamaLLMClient(LLMClient):
         self._model = model
 
     async def stream(self, messages: list[dict[str, str]]) -> AsyncIterator[str]:
-        payload = {"model": self._model, "messages": messages, "stream": True}
+        # Ollama defaults to a 4096-token window, too small for retrieved document text.
+        payload = {
+            "model": self._model,
+            "messages": messages,
+            "stream": True,
+            "options": {"num_ctx": 16384},
+        }
         async with httpx.AsyncClient(timeout=LLM_TIMEOUT) as client:
             async with client.stream(
                 "POST", f"{self._base_url}/api/chat", json=payload
