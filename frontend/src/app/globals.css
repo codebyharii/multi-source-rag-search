@@ -21,6 +21,22 @@
   color-scheme: light;
 }
 
+/* The public website is dark. The rule sits on the root so banners and dialogs follow it too. */
+:root:has(.site-dark) {
+  --background: #04060d;
+  --surface: #0a0f1e;
+  --surface-2: #111a31;
+  --foreground: #eef2ff;
+  --muted: #95a2bf;
+  --border: #1b2642;
+  --primary: #2f6bff;
+  --primary-hover: #4c81ff;
+  --primary-soft: #0f1d45;
+  --primary-soft-fg: #a3beff;
+  --ring: rgba(76, 129, 255, 0.45);
+  color-scheme: dark;
+}
+
 @theme inline {
   --color-background: var(--background);
   --color-surface: var(--surface);
@@ -167,7 +183,7 @@ html { scroll-behavior: smooth; }
 
 /* Saving /docs as a PDF */
 @media print {
-  :root, .dark { --background: #ffffff; --surface: #ffffff; --surface-2: #f1f5f9; --foreground: #181818; --muted: #475569; --border: #cbd5e1; }
+  :root, .dark, :root:has(.site-dark) { --background: #ffffff; --surface: #ffffff; --surface-2: #f1f5f9; --foreground: #181818; --muted: #475569; --border: #cbd5e1; }
   [data-noprint], [data-noprint] *, .fixed { display: none !important; }
   .animate-page, .animate-reveal, .animate-pop { animation: none !important; }
   main .opacity-0 { opacity: 1 !important; }

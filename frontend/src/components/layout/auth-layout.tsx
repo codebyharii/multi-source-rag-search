@@ -6,7 +6,7 @@ import { BRAND } from "@/lib/brand";
 
 export function AuthLayout({ title, subtitle, children, footer, legal = true }: { title: string; subtitle: string; children: React.ReactNode; footer?: React.ReactNode; legal?: boolean }) {
   return (
-    <div className="grid min-h-screen lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)]">
+    <div className="site-dark grid min-h-screen lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)]">
       {/* Form side */}
       <div className="flex flex-col px-6 py-6 sm:px-12">
         <div className="flex items-center justify-between">

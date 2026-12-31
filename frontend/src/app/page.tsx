@@ -6,6 +6,7 @@ import { SiteFooter } from "@/components/site/site-footer";
 import { ProductMockup } from "@/components/site/product-mockup";
 import { LiveDemo } from "@/components/site/live-demo";
 import { Reveal } from "@/components/site/reveal";
+import { DotField } from "@/components/site/dot-field";
 import { RagFlowDiagram } from "@/components/site/rag-flow-diagram";
 import { BRAND } from "@/lib/brand";
 
@@ -37,12 +38,15 @@ const FAQ = [
 
 export default function Landing() {
   return (
-    <div className="min-h-screen bg-background">
+    <div className="site-dark min-h-screen bg-background">
       <SiteHeader />
       <main>
         {/* Hero */}
-        <section className="relative border-b border-border">
-          <div className="bg-dots pointer-events-none absolute inset-0" aria-hidden />
+        <section className="relative overflow-hidden border-b border-border">
+          <div className="pointer-events-none absolute inset-x-0 top-0 h-[760px]" aria-hidden>
+            <div className="absolute inset-0 bg-[linear-gradient(to_bottom,transparent_35%,rgba(29,78,216,0.34)_78%,transparent)]" />
+            <DotField variant="wave" className="h-full w-full [mask-image:linear-gradient(to_bottom,transparent_8%,#000_55%,#000_82%,transparent)]" />
+          </div>
           <div className="relative mx-auto max-w-6xl px-5 pb-20 pt-16 text-center sm:pt-24">
             <Link href="/#features" className="group inline-flex items-center gap-2 rounded-full border border-border bg-surface px-3 py-1.5 text-xs font-medium text-muted transition-colors hover:text-foreground">
               <span className="rounded-full bg-primary px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-white">New</span>
@@ -178,14 +182,14 @@ export default function Landing() {
         </section>
 
         {/* CTA */}
-        <section className="mx-auto max-w-6xl px-5 py-24">
-          <div className="relative overflow-hidden rounded-[18px] bg-[#0a0e1a] px-6 py-16 text-center text-white">
-            <div className="bg-dots-light pointer-events-none absolute inset-0 opacity-60" aria-hidden />
-            <div className="relative">
-              <h2 className="text-3xl font-extrabold sm:text-4xl">Stop searching. Start asking.</h2>
-              <p className="mx-auto mt-3 max-w-md text-slate-300">Create a free account and get your first cited answer in under two minutes.</p>
+        <section className="relative overflow-hidden border-t border-border bg-[linear-gradient(to_bottom,transparent,rgba(29,78,216,0.35))]">
+          <DotField variant="converge" className="pointer-events-none absolute inset-0 h-full w-full" />
+          <div className="relative mx-auto max-w-3xl px-5 pb-52 pt-24 text-center">
+            <Reveal>
+              <h2 className="text-4xl font-extrabold sm:text-5xl">Stop searching. Start asking.</h2>
+              <p className="mx-auto mt-4 max-w-md text-muted">Create a free account and get your first cited answer in under two minutes.</p>
               <BandCta />
-            </div>
+            </Reveal>
           </div>
         </section>
       </main>
