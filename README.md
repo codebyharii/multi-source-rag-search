@@ -92,5 +92,5 @@ make test
 
 ## Roadmap
 
-Next: readable lists in answers, published accuracy numbers, then an MCP server and agentic search.
+Next: published accuracy numbers, then an MCP server and agentic search.
 The full plan, with the reason and the finish line for each task, is in [ROADMAP.md](ROADMAP.md).

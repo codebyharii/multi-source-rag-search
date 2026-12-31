@@ -126,7 +126,10 @@ button:active:not(:disabled), a[href]:active { transform: scale(0.98); }
   animation: shimmer 1.4s infinite linear;
   border-radius: 6px;
 }
-.cursor-blink::after {
+.cursor-blink:has(> .rich-text:not(:empty))::after { content: none; }
+.cursor-blink::after,
+.cursor-blink > .rich-text > :last-child:not(ul, ol)::after,
+.cursor-blink > .rich-text > :is(ul, ol):last-child > li:last-child::after {
   content: "";
   display: inline-block;
   width: 7px;

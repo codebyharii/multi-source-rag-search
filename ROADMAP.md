@@ -6,7 +6,6 @@ What is left to build, in the order it will be done. Nothing here is finished ye
 
 | Task | Problem now | Done when | Effort |
 |---|---|---|---|
-| Lists and line breaks in answers | The chat shows lists as one long paragraph | Lists and paragraphs display correctly (`frontend/src/components/chat/rich-text.tsx`) | Low |
 | Honest "Local" label | Ollama `:cloud` models are listed as Local although text leaves the computer | Cloud models are hidden or clearly marked | Low |
 | Faster local answers | A long question on a local reasoning model took over two minutes | Response time is measured and reduced (thinking off, fewer pieces or a smaller model) | Low |
 
